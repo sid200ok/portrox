@@ -391,6 +391,7 @@ function siteTable(){
     +'<td><span class="pill mute">'+h(p.mode||'user')+'</span></td><td>'+statePill(c,s.db)+'</td>'
     +'<td class="mono" style="max-width:230px;overflow:hidden;text-overflow:ellipsis">'+(c.live_url?h(c.live_url):'<span style="color:var(--dim)">cname pending</span>')+'</td>'
     +'<td class="act"><button class="btn sm" data-act="detail" data-id="'+h(s.id)+'">Details</button>'
+    +'<button class="btn sm" data-act="siteedit" data-id="'+h(s.id)+'" title="Open the content editor for this site">Edit</button>'
     +'<button class="btn sm" data-act="build" data-id="'+h(s.id)+'">Build</button>'
     +'<button class="btn sm" data-act="register" data-id="'+h(s.id)+'">Register</button>'
     +'<button class="btn sm pri" data-act="publish" data-id="'+h(s.id)+'">'+ic('up')+'<span>Publish</span></button>'
@@ -938,6 +939,13 @@ function bind(){
 
 /* ---------- actions ---------- */
 function act(a,id,btn){
+  if(a==='siteedit'){
+    S.sub='content';S.ct=S.ct||{};S.ct.site=id;S.ct.err='';S.ct.text=undefined;S.ct.file='';
+    return api('/api/content/'+encodeURIComponent(id)).then(function(j){
+      S.ct.files=j;
+      if(location.hash==='#/settings')render();else location.hash='#/settings';
+      toast('Editing '+id+' - pick a file, then Open','ok');
+    }).catch(function(x){toast(x.message,'err')})}
   if(a==='sitepause'||a==='siteresume'){var pz=(a==='sitepause');
     if(prompt(pz?'Type the site id to PAUSE intake. The page STAYS LIVE; contact and booking are refused:':'Type the site id to RESUME intake:')!==id)return;
     return api(pz?'/api/site/pause':'/api/site/resume',{id:id,confirm:id})
