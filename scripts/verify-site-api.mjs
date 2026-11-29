@@ -1,0 +1,112 @@
+/**
+ * The intake controls are ROUTED and GUARDED, and the row cannot lie.
+ *
+ *   node scripts/verify-site-api.mjs
+ *
+ * TWO CORRECTIONS, both mine:
+ *  1. The gate expected 401 from a POST with NO CSRF header. CSRF is checked
+ *     BEFORE session, so 403 was correct. (R20: assert the guard that fires.)
+ *  2. The replacement then proved the session guard TRANSITIVELY by source
+ *     position, using indexOf("req.method === 'GET'"). That substring matches the
+ *     HEALTH route at line 287 - eight lines ABOVE the POST block - so the
+ *     comparison was meaningless and failed on a collision, not a defect.
+ *
+ * Both are the same mistake: inferring a property from a proxy. The token is in
+ * state.json and verify-daemon already uses it. So this gate now MEASURES both
+ * guards directly, per route:
+ *
+ *   POST without CSRF        -> 403   route exists, CSRF guard covers it
+ *   POST with token, no sess -> 401   route exists, SESSION guard covers it
+ *
+ * 404 means unrouted. 200 or 400 on the second probe means the handler RAN
+ * without a session - a real hole, and a loud failure.
+ *
+ * Division of proof: this gate proves routing and guards. verify-site-state.mjs
+ * proves the EFFECT against the live RPCs. Neither proves the app renders; that
+ * is docs/LAUNCH.md section 8, by hand.
+ */
+import { readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+
+let bad = 0;
+const ok = m => console.log('OK   ' + m);
+const fail = m => { bad++; console.log('FAIL ' + m); };
+const note = m => console.log('NOTE ' + m);
+
+const HOME = process.env.PORTROX_HOME || join(homedir(), '.portrox');
+let st = null;
+try { st = JSON.parse(readFileSync(join(HOME, 'state.json'), 'utf8')); } catch {}
+
+const ROUTES = ['/api/site/state', '/api/site/pause', '/api/site/resume'];
+const post = async (url, token) => {
+  const h = { 'Content-Type': 'application/json' };
+  if (token) h['x-portrox-token'] = token;
+  const r = await fetch(url, { method: 'POST', headers: h, body: '{}' });
+  return r.status;
+};
+
+if (!st || !st.url) {
+  note('daemon not running - skipping HTTP checks');
+} else {
+  console.log('-- guard 1: CSRF (no token sent) --');
+  for (const p of ROUTES) {
+    let c = 0;
+    try { c = await post(st.url + p, null); } catch (e) { fail(p + ' fetch threw: ' + e.message); continue; }
+    if (c === 404) fail('POST ' + p + ' -> 404 : route NOT registered');
+    else if (c === 403) ok('POST ' + p + ' without CSRF -> 403 (routed, CSRF-guarded)');
+    else fail('POST ' + p + ' without CSRF -> ' + c + ' (expected 403)');
+  }
+
+  console.log('\n-- guard 2: SESSION (valid token, no cookie) --');
+  if (!st.token) {
+    fail('state.json has no CSRF token - cannot probe the session guard');
+  } else {
+    for (const p of ROUTES) {
+      let c = 0;
+      try { c = await post(st.url + p, st.token); } catch (e) { fail(p + ' fetch threw: ' + e.message); continue; }
+      if (c === 401) ok('POST ' + p + ' with token, no session -> 401 (routed, session-guarded)');
+      else if (c === 404) fail('POST ' + p + ' -> 404 : route NOT registered');
+      else if (c === 403) fail('POST ' + p + ' -> 403 with the CURRENT token - guard order or token changed');
+      else fail('POST ' + p + ' -> ' + c + ' : handler ran WITHOUT a session - SECURITY HOLE');
+    }
+  }
+  note('Both guards measured directly. The earlier source-position argument is gone:');
+  note('indexOf("req.method === GET") matched the health route above the POST block.');
+}
+
+console.log('\n-- the UI carries the controls (SOURCE presence, not rendering) --');
+const ui = readFileSync('packages/cli/studio-ui.mjs', 'utf8');
+const UI_CHECKS = [
+  ['pause action', "a==='sitepause'"],
+  ['resume action', "a==='siteresume'"],
+  ['pause button', 'data-act="sitepause"'],
+  ['resume button', 'data-act="siteresume"'],
+  ['db-aware pill', 'function statePill(c,db)'],
+  ['pill receives db', 'statePill(c,s.db)'],
+  ['paused badge', 'Intake paused'],
+  ['pause calls the route', "'/api/site/pause'"],
+  ['resume calls the route', "'/api/site/resume'"],
+  ['confirm is the site id', 'confirm:id']
+];
+for (const pair of UI_CHECKS) {
+  ui.includes(pair[1]) ? ok(pair[0]) : fail('MISSING ' + pair[0] + ' (' + pair[1] + ')');
+}
+
+console.log('\n-- the list cannot lie about being live --');
+const d = readFileSync('packages/cli/studio-daemon.mjs', 'utf8');
+d.includes('r.db = await SS.readState(r.id)')
+  ? ok('/api/sites merges the DB intake state')
+  : fail('/api/sites still returns only site.json');
+d.includes("intake: 'unknown'")
+  ? ok('degrades to unknown when no account token')
+  : fail('no graceful degradation');
+for (const p of ROUTES) {
+  d.includes("'" + p + "'") ? ok('daemon route ' + p) : fail('daemon route missing ' + p);
+}
+
+note('the EFFECT of pause/resume is proven by verify-site-state.mjs against the live RPCs.');
+note('rendering and clicking are proven only by hand in docs/LAUNCH.md section 8.');
+note('Publish sets is_published=true, so it REOPENS intake by design.');
+console.log(bad === 0 ? '\nSITE API OK' : '\nSITE API BAD=' + bad);
+process.exit(bad === 0 ? 0 : 1);

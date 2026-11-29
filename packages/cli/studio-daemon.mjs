@@ -526,6 +526,12 @@ const server = createServer(async (req, res) => {
       }
 
       if (p === '/api/config/github') { try { return json(200, await setGithub(b)); } catch (e) { return json(400, { error: redact(e.message) }); } }
+      // Intake state. Pause closes the DOOR (sites.is_published=false), not the
+      // shop window: GitHub Pages keeps serving the artifact and verify-github
+      // deliberately refuses pagesDisable. Publishing reopens intake by design.
+      if (p === '/api/site/state') { try { const SS = await import('./site-state.mjs'); return json(200, await SS.readState(String(b.id || ''))); } catch (e) { return json(e.status || 400, { error: e.message }); } }
+      if (p === '/api/site/pause') { try { const SS = await import('./site-state.mjs'); return json(200, await SS.pause(String(b.id || ''), String(b.confirm || ''))); } catch (e) { return json(e.status || 400, { error: e.message }); } }
+      if (p === '/api/site/resume') { try { const SS = await import('./site-state.mjs'); return json(200, await SS.resume(String(b.id || ''), String(b.confirm || ''))); } catch (e) { return json(e.status || 400, { error: e.message }); } }
       if (p === '/api/sites') { try { return json(200, createSite(b)); } catch (e) { return json(400, { error: e.message }); } }
 
       const sm = p.match(/^\/api\/sites\/([^/]+)\/(build|register|publish|db|db\/apply|db\/health|db\/key)$/);
@@ -591,7 +597,19 @@ const server = createServer(async (req, res) => {
           return json(200, CS.readContent(REPO, sid, decodeURIComponent(cm[2])));
         } catch (e) { return json(e.code || 400, { error: redact(e.message) }); }
       }
-      if (u.pathname === '/api/sites') return json(200, listSites().map(n => ({ id: n, cfg: cfgOf(n) })));
+      if (u.pathname === '/api/sites') {
+        // cfgOf reads site.json; pause writes the DATABASE. Returning only the file
+        // would let the row say Live while intake is closed. Merge the DB state so
+        // the pill cannot lie. Degrades to 'unknown' with no account token.
+        const rows = listSites().map(n => ({ id: n, cfg: cfgOf(n) }));
+        let SS = null; try { SS = await import('./site-state.mjs'); } catch {}
+        for (const r of rows) {
+          if (!SS) { r.db = { intake: 'unknown' }; continue; }
+          try { r.db = await SS.readState(r.id); }
+          catch (e) { r.db = { intake: 'unknown', error: e.message }; }
+        }
+        return json(200, rows);
+      }
       const pm = u.pathname.match(/^\/preview\/([^/]+)\/?(.*)$/);
       if (pm) {
         const site = decodeURIComponent(pm[1]);

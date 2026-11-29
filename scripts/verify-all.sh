@@ -7,6 +7,8 @@ cd "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 step(){ printf '\n=== %s ===\n' "$1"; }
 stop(){ printf '\nBLOCKED: %s\n' "$1"; exit 1; }
 
+step "module syntax"
+node scripts/run-gate.mjs scripts/verify-syntax.mjs || stop "a module does not parse"
 step "preflight"
 node scripts/run-gate.mjs scripts/preflight.mjs || stop "preflight failed"
 
@@ -97,6 +99,8 @@ step "acceptance ledger consistency"
 node scripts/run-gate.mjs scripts/verify-acceptance.mjs || stop "the launch acceptance record is inconsistent - a sign-off with open boxes or a stale commit"
 step "site intake state (pause/resume)"
 node scripts/run-gate.mjs scripts/verify-site-state.mjs || stop "pause/resume does not control intake, or the site was left in the wrong state"
+step "intake controls routed and gated"
+node scripts/run-gate.mjs scripts/verify-site-api.mjs || stop "the intake controls are unrouted, ungated, or the row would lie about being live"
 step "database audit (grants, RLS, future booking)"
 node scripts/run-gate.mjs scripts/audit-db.mjs || stop "database audit failed - grants, RLS or booking are not provably correct"
 

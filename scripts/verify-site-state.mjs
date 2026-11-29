@@ -131,7 +131,7 @@ try {
 
 note('publishing sets is_published=true, so Publish REOPENS intake by design.');
 note('pause does not unpublish the page; GitHub Pages keeps serving it.');
-note('the Studio state pill reads site.json.published, NOT this DB flag - wiring a');
-note('Pause button requires /api/sites to return the DB intake state as well.');
+note('/api/sites merges this DB flag and statePill(c,db) renders Intake paused, so');
+note('the row cannot claim Live while intake is closed. Proven by verify-site-api.');
 console.log(bad === 0 ? '\nSITE STATE OK' : '\nSITE STATE BAD=' + bad);
 process.exit(bad === 0 ? 0 : 1);

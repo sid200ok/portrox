@@ -383,17 +383,18 @@ function busy(form,on){var b=form.querySelector('button[type=submit]');if(!b)ret
 /* ---------- shared fragments ---------- */
 function metric(i,k,v,n){return '<div class="card metric"><div class="k">'+ic(i)+h(k)+'</div><div class="v">'+h(v)+'</div><div class="n">'+h(n)+'</div></div>'}
 function empty(i,t,p,label,act){return '<div class="empty"><div class="ic">'+ic(i,'lg')+'</div><h4>'+h(t)+'</h4><p>'+h(p)+'</p>'+(label?'<button class="btn pri" data-act="'+act+'">'+ic('plus')+'<span>'+h(label)+'</span></button>':'')+'</div>'}
-function statePill(c){return c.published?'<span class="pill ok"><span class="dot"></span>Live</span>':(c.registered?'<span class="pill acc">Registered</span>':'<span class="pill mute">Draft</span>')}
+function statePill(c,db){var base=c.published?'<span class="pill ok"><span class="dot"></span>Live</span>':(c.registered?'<span class="pill acc">Registered</span>':'<span class="pill mute">Draft</span>');if(db&&db.intake==='paused')base+='<span class="pill acc" title="Page still served; contact and booking refused">Intake paused</span>';return base}
 function siteTable(){
   return '<div class="tblwrap"><table><thead><tr><th>Site</th><th>Mode</th><th>State</th><th>Live URL</th><th></th></tr></thead><tbody>'
   +S.sites.map(function(s){var c=s.cfg||{},p=c.pages||{};
     return '<tr><td><div class="name">'+h(s.id)+'</div><div class="sub">'+h((c.seo&&c.seo.title)||'')+'</div></td>'
-    +'<td><span class="pill mute">'+h(p.mode||'user')+'</span></td><td>'+statePill(c)+'</td>'
+    +'<td><span class="pill mute">'+h(p.mode||'user')+'</span></td><td>'+statePill(c,s.db)+'</td>'
     +'<td class="mono" style="max-width:230px;overflow:hidden;text-overflow:ellipsis">'+(c.live_url?h(c.live_url):'<span style="color:var(--dim)">cname pending</span>')+'</td>'
     +'<td class="act"><button class="btn sm" data-act="detail" data-id="'+h(s.id)+'">Details</button>'
     +'<button class="btn sm" data-act="build" data-id="'+h(s.id)+'">Build</button>'
     +'<button class="btn sm" data-act="register" data-id="'+h(s.id)+'">Register</button>'
     +'<button class="btn sm pri" data-act="publish" data-id="'+h(s.id)+'">'+ic('up')+'<span>Publish</span></button>'
+    +((s.db&&s.db.intake==='paused')?'<button class="btn sm" data-act="siteresume" data-id="'+h(s.id)+'" title="Reopen contact and booking">Resume intake</button>':(s.db&&s.db.intake==='open'?'<button class="btn sm" data-act="sitepause" data-id="'+h(s.id)+'" title="Refuse contact and booking; the page stays live">Pause intake</button>':''))
     +'<a class="btn sm ghost" href="/preview/'+encodeURIComponent(s.id)+'/" target="_blank" rel="noopener" title="Preview">'+ic('ext')+'</a></td></tr>'}).join('')
   +'</tbody></table></div>';
 }
@@ -937,6 +938,11 @@ function bind(){
 
 /* ---------- actions ---------- */
 function act(a,id,btn){
+  if(a==='sitepause'||a==='siteresume'){var pz=(a==='sitepause');
+    if(prompt(pz?'Type the site id to PAUSE intake. The page STAYS LIVE; contact and booking are refused:':'Type the site id to RESUME intake:')!==id)return;
+    return api(pz?'/api/site/pause':'/api/site/resume',{id:id,confirm:id})
+      .then(function(){toast(pz?'Intake paused - the page is still served':'Intake resumed','ok');return load()})
+      .catch(function(x){toast(x.message,'err')})}
   if(a==='new')return newSite();
   if(a==='creds')return credsModal();
   if(a==='recq')return recQModal();

@@ -292,3 +292,37 @@ New standing rule:
   If ever adopted: pin a SHA, vendor into the repo, read every line, gate it.
   Never npx skills add at runtime on a machine holding the Supabase PAT and the
   backup key. GSAP would also break the zero-CDN rule unless vendored.
+
+## Addendum 2026-11-29 (asserting the second guard while tripping the first)
+
+- R20 Before asserting a status code or error string, READ THE GUARD ORDER.
+  Assert the first guard that actually fires; to reach a later guard, satisfy the
+  earlier ones. Four failures of this exact shape: past_slot before
+  site_not_published; unknown-site test that sent the real site id;
+  is-system-running 'degraded' read as absent; and CSRF-before-session read as
+  401 when the correct answer was 403.
+- The intake gate now asserts 403 without CSRF - which proves the route EXISTS
+  (404 would mean unrouted) and that the CSRF guard covers it - and proves the
+  session guard TRANSITIVELY by showing the intake routes sit in the same POST
+  block as /api/content/write, which verify-daemon already proves returns 401 with
+  a valid token and no session. Position in the chain, not assumption.
+- verify-syntax.mjs now runs FIRST and node --checks all 76 modules, so a missing
+  bracket names its file in one second instead of crashing a downstream gate after
+  a four-minute suite. Registration is parse-checked, not existence-checked.
+
+## Addendum 2026-11-29 (measure the guard, do not infer it from position)
+
+- R21 When a property can be MEASURED, do not infer it from source structure.
+  The intake gate proved the session guard "transitively" by comparing indexOf
+  positions - and indexOf("req.method === 'GET'") matched the HEALTH route eight
+  lines ABOVE the POST block, so the comparison was meaningless. The CSRF token
+  is in state.json and verify-daemon already uses it: sending it with no cookie
+  observes 401 directly. Two runtime probes per route replaced the whole
+  structural argument.
+- Fifth failure of one family: past_slot before site_not_published; unknown-site
+  probe sent the real id; is-system-running 'degraded' read as absent;
+  CSRF-before-session read as 401; and now an ambiguous substring landmark.
+  Each was a proxy standing in for a property that was directly observable.
+- The gate now FAILS LOUDLY on 200 or 400 with a valid token and no session:
+  that would mean the handler ran unauthenticated. 404 means unrouted. Only 401
+  is a pass.
