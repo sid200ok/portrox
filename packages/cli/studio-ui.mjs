@@ -928,6 +928,7 @@ function route(){var k=(location.hash||'#/dashboard').replace('#/','');S.route=T
 window.addEventListener('hashchange',route);
 
 function bind(){
+  var cs; if((cs=$('ct-site'))&&S.ct&&S.ct.pending&&S.ct.site){cs.value=S.ct.site;S.ct.pending=false;}
   document.querySelectorAll('[data-sub]').forEach(function(b){b.onclick=function(){S.sub=b.getAttribute('data-sub');render()}});
   document.querySelectorAll('[data-act]').forEach(function(b){b.onclick=function(){act(b.getAttribute('data-act'),b.getAttribute('data-id'),b)}});
   var f;
@@ -939,8 +940,10 @@ function bind(){
 
 /* ---------- actions ---------- */
 function act(a,id,btn){
+  if(a==='publish'){var pr=(S.sites||[]).filter(function(x){return x.id===id})[0];
+    if(pr&&pr.db&&pr.db.intake==='paused'&&!confirm('Intake is PAUSED for '+id+'. Publishing REOPENS contact and booking. Continue?'))return;}
   if(a==='siteedit'){
-    S.sub='content';S.ct=S.ct||{};S.ct.site=id;S.ct.err='';S.ct.text=undefined;S.ct.file='';
+    S.sub='content';S.ct=S.ct||{};S.ct.site=id;S.ct.pending=true;S.ct.err='';S.ct.text=undefined;S.ct.file='';
     return api('/api/content/'+encodeURIComponent(id)).then(function(j){
       S.ct.files=j;
       if(location.hash==='#/settings')render();else location.hash='#/settings';

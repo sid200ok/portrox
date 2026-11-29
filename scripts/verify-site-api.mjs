@@ -91,7 +91,10 @@ const UI_CHECKS = [
   ['edit action', "a==='siteedit'"],
   ['edit button', 'data-act="siteedit"'],
   ['edit loads the content list', "'/api/content/'+encodeURIComponent(id)"],
-  ['edit opens the content tab', "S.sub='content'"]
+  ['edit opens the content tab', "S.sub='content'"],
+  ['edit marks the dropdown sync', 'S.ct.pending=true'],
+  ['bind applies the dropdown sync', 'cs.value=S.ct.site'],
+  ['publish confirms when paused', "intake==='paused'&&!confirm"]
 ];
 for (const pair of UI_CHECKS) {
   ui.includes(pair[1]) ? ok(pair[0]) : fail('MISSING ' + pair[0] + ' (' + pair[1] + ')');
@@ -112,7 +115,8 @@ for (const p of ROUTES) {
 note('the EFFECT of pause/resume is proven by verify-site-state.mjs against the live RPCs.');
 note('rendering and clicking are proven only by hand in docs/LAUNCH.md section 8.');
 note('Publish sets is_published=true, so it REOPENS intake by design.');
-note('Edit opens the content tab; ctopen reads the ct-site dropdown, so with more');
-note('than one site the dropdown may need a manual pick. Not yet gated.');
+note('Edit sets S.ct.pending and bind() syncs ct-site once, so the right site is');
+note('selected even with several sites. Publish confirms when intake is paused.');
+note('UNVERIFIED: whether the pill refreshes after Publish. That is a section 8 check.');
 console.log(bad === 0 ? '\nSITE API OK' : '\nSITE API BAD=' + bad);
 process.exit(bad === 0 ? 0 : 1);
