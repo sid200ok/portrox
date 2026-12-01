@@ -187,7 +187,28 @@ export async function listKeyTypes(token, ref) {
 export async function runQuery(token, ref, query, { read_only = false, parameters } = {}) {
   const body = { query, read_only };
   if (Array.isArray(parameters) && parameters.length) body.parameters = parameters;
-  return call(token, '/v1/projects/' + encodeURIComponent(ref) + '/database/query', { method: 'POST', body });
+  const path = '/v1/projects/' + encodeURIComponent(ref) + '/database/query';
+  // A transient failure on a READ is safe to retry: SELECT is idempotent.
+  // A WRITE is NEVER retried here - a repeated INSERT would double-apply.
+  // Callers wanting write retry must make the statement idempotent first,
+  // as verify-intake does with its sweep-then-retry-once fixture placement.
+  // 401/403/402 are credential or quota problems, never transport: do not retry.
+  const attempts = read_only ? 4 : 1;
+  let last;
+  for (let i = 0; i < attempts; i++) {
+    try { return await call(token, path, { method: 'POST', body }); }
+    catch (e) {
+      last = e;
+      const st = Number(e && e.status) || 0;
+      if (st === 401 || st === 403 || st === 402) throw e;
+      const msg = String((e && e.message) || '');
+      const transient = st === 0 || st === 429 || st >= 500
+        || /failed to run sql query|fetch failed|socket hang up|ECONNRESET|ETIMEDOUT|timeout/i.test(msg);
+      if (!transient || i === attempts - 1) throw e;
+      await new Promise(r => setTimeout(r, 400 * Math.pow(2, i)));
+    }
+  }
+  throw last;
 }
 export async function listMigrations(token, ref) {
   return call(token, '/v1/projects/' + encodeURIComponent(ref) + '/database/migrations');

@@ -718,6 +718,7 @@ function vSettings(){
         }
         if(node&&typeof node==='object'){
           for(var k in node){
+            if(String(k).indexOf('.')>=0) return false;
             var v=node[k];
             if(v&&typeof v==='object'){ if(!walk(v,pre.concat([k]),depth+1)) return false }
             else add(pre.concat([k]),v);
@@ -1006,8 +1007,8 @@ function act(a,id,btn){
     var nl=document.querySelectorAll('.jf');
     for(var i=0;i<nl.length;i++){
       var pth=nl[i].getAttribute('data-jp').split('.'),ty=nl[i].getAttribute('data-jt'),raw=nl[i].value,v;
-      if(ty==='number'){v=Number(raw);if(!isFinite(v)){S.ct.check='Not a number at '+pth.join('.');S.ct.checkBad=true;render();return}}
-      else if(ty==='boolean'){v=(raw==='true')}
+      if(ty==='number'){if(raw.trim()===''){S.ct.check='Number field is empty at '+pth.join('.')+' - enter a number, or use Text mode for null.';S.ct.checkBad=true;render();return}v=Number(raw);if(!isFinite(v)){S.ct.check='Not a number at '+pth.join('.');S.ct.checkBad=true;render();return}}
+      else if(ty==='boolean'){if(raw!=='true'&&raw!=='false'){S.ct.check='Boolean at '+pth.join('.')+' must be exactly true or false.';S.ct.checkBad=true;render();return}v=(raw==='true')}
       else if(ty==='null'){v=(raw===''?null:raw)}
       else v=raw;
       var cur=o2;for(var j=0;j<pth.length-1;j++){cur=cur[pth[j]]}
@@ -1155,7 +1156,9 @@ function act(a,id,btn){
   if(a==='ctopen'){var s=$('ct-site').value,f=$('ct-file').value;if(!f){toast('Pick a file first','err');return}
     S.ct=S.ct||{};S.ct.site=s;S.ct.err='';
     return api('/api/content/'+encodeURIComponent(s)+'/'+encodeURIComponent(f)).then(function(j){S.ct.file=j.file;S.ct.kind=j.kind;S.ct.text=j.text;render()}).catch(function(x){S.ct.err=x.message;render()})}
-  if(a==='ctsave'||a==='ctsavebuild'){var s=S.ct.site,f=S.ct.file,t=$('ct-text').value;
+  if(a==='ctsave'||a==='ctsavebuild'){var te=$('ct-text');
+    if(!te){toast('Apply the form to text first, then Save.','err');return}
+    var s=S.ct.site,f=S.ct.file,t=te.value;
     S.ct.err='';logline('saving '+f+' …');
     return api('/api/content/write',{site:s,file:f,text:t}).then(function(j){S.ct.text=t;toast('Saved '+j.file+' ('+j.bytes+'B)','ok');logline('saved '+j.file+' '+j.bytes+'B','ok');
       if(a==='ctsavebuild'){return api('/api/sites/'+encodeURIComponent(s)+'/build',{}).then(function(b){toast('Rebuilt '+s,'ok');logline('rebuilt '+s,'ok');render()})}

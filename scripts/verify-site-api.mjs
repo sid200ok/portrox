@@ -101,7 +101,11 @@ const UI_CHECKS = [
   ['editor form apply', 'data-act="ctjson"'],
   ['editor preview link', '/preview/'],
   ['form builder', 'var jform=function'],
-  ['edits captured before re-render', "if(t)S.ct.text=t.value"]
+  ['edits captured before re-render', "if(t)S.ct.text=t.value"],
+  ['save guarded in form mode', "if(!te){toast('Apply the form to text first"],
+  ['dotted keys refused', "if(String(k).indexOf('.')>=0) return false;"],
+  ['empty number refused', "Number field is empty at"],
+  ['boolean strictly validated', 'must be exactly true or false']
 ];
 for (const pair of UI_CHECKS) {
   ui.includes(pair[1]) ? ok(pair[0]) : fail('MISSING ' + pair[0] + ' (' + pair[1] + ')');
