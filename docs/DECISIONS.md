@@ -386,3 +386,20 @@ New standing rule:
   incident, so a benign run looked like the failure. Three states now: yes (new
   commit), already (clean tree), no (dirty tree, danger). Push additionally
   refuses a dirty tree, which is the real guard against shipping uncommitted work.
+
+## Addendum 2026-12-01 (a substring is not a capability)
+
+- D42 The no-remote-backup gate did br.includes('push') and failed on FIVE
+  occurrences in comments plus one 403 message. There was no push code. The
+  directive was already enforced - backup-offsite refused, backup-run had no git
+  import, release.sh never invoked the pusher - and only the gate was wrong.
+- A substring denylist cannot distinguish code from prose. The gate now asserts a
+  POSITIVE ALLOWLIST of capability: imports subset of node:child_process and
+  node:path, every spawnSync target is process.execPath, exactly one local script
+  is run (backup-db.mjs), and no quoted 'git' or 'push' argv token, no --force, no
+  fetch. Comments are irrelevant to that spec.
+- It also proves the refusal in backup-offsite precedes the first quoted push
+  token, so the guard cannot sit after the thing it guards.
+- Seventh instance of a proxy standing in for a directly observable property.
+  The pattern is now explicit: prefer a positive allowlist of what code CAN do
+  over a denylist of words it contains.

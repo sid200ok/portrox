@@ -109,19 +109,15 @@ echo "== live share image =="
 node scripts/verify-meta.mjs --live \
   || die "the share card is not fetchable at its live URL - committed and published, NOT pushed"
 
-echo "== offsite backup =="
-if [ "${PORTROX_SKIP_OFFSITE:-0}" = "1" ]; then
-  echo "OFFSITE SKIPPED (PORTROX_SKIP_OFFSITE=1)"
-  OFFSITE_STATE="skipped by request"
-elif node -e 'import("./packages/cli/backup-key.mjs").then(m=>process.exit(m.hasKey()?0:1))'; then
-  PP_CUSTODY="Studio key store (~/.portrox/backup-key.json, 0600)"
-  if node scripts/backup-offsite.mjs; then OFFSITE_STATE="done"
-  else die "offsite backup failed - published and live, but not backed up offsite"; fi
-else
-  echo "OFFSITE SKIPPED - no key in the store."
-  echo "ACTION: Studio -> Settings -> Backup -> Generate key, save it to your password manager, confirm."
-  OFFSITE_STATE="SKIPPED (no key - see Studio Settings Backup)"
-fi
+echo "== backup destination =="
+# Owner directive: the backup system MUST NOT push to GitHub. No git, no network.
+# The local snapshot above is fail-closed, integrity-gated and restore-proven.
+# It is ONE copy on the same disk as the repo. That is stated, never hidden.
+OFFSITE_STATE="local only - NO second copy"
+PP_CUSTODY="not used (no remote backup)"
+echo "NOTE backups stay in backups/<ref>/ on this machine only."
+echo "NOTE nothing is pushed to GitHub. Durability is ONE copy until you choose"
+echo "     a non-GitHub destination (external drive, S3/R2, SFTP)."
 
 # The publisher may record registration/publish state in site.json. Capture it so
 # the pushed tree is exactly what produced the live artifact.
@@ -138,6 +134,7 @@ fi
 git push origin main || die "git push failed - published, live and committed locally; push when connectivity returns"
 PUSHED="yes"
 
-echo "RELEASE OK (offsite: $OFFSITE_STATE)"
+echo "RELEASE OK (backup: $OFFSITE_STATE)"
+echo "DURABILITY: ONE COPY - backups are local to this machine only."
 echo "passphrase custody: $PP_CUSTODY"
 state

@@ -25,6 +25,20 @@ import { resolveGitAuth } from '../packages/cli/git-auth.mjs';
 import * as GH from '../packages/cli/github-ops.mjs';
 
 import { readKey } from '../packages/cli/backup-key.mjs';
+
+// OWNER DIRECTIVE: nothing is pushed to GitHub. --decrypt is a local read of a
+// bundle you already hold, so it stays available. Every other invocation refuses
+// BEFORE any network call, any git init, any push. The seal-and-push body below
+// is unreachable; it is left in place only so the refusal is auditable against
+// what it replaced.
+if (process.argv.includes('--decrypt') === false) {
+  console.error('FAIL remote backup is disabled by owner directive: nothing is pushed to GitHub.');
+  console.log('Local snapshot : node scripts/backup-db.mjs');
+  console.log('Then copy backups/<ref>/ to your own destination - external drive, S3/R2, SFTP.');
+  console.log('Durability is ONE copy until you do.');
+  process.exit(1);
+}
+
 const PASS = process.env.PORTROX_BACKUP_PASSPHRASE || readKey();
 const MAGIC = 'PXB1';
 const keyOf = (pass, salt) => scryptSync(pass, salt, 32, { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 });
