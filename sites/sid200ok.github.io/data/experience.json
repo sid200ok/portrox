@@ -1,46 +1,67 @@
 [
   {
+    "role": "Full-Stack Developer",
+    "org": "Independent Freelance Contractor",
+    "period": "May 2025 – Present",
+    "location": "Remote · Global",
+    "summary": "Solo delivery from empty server to live product for international clients — contracts measured in days delivered. Production systems on AWS, Hetzner Cloud and bare-metal Linux, with full accountability after launch.",
+    "stack": [
+      "Linux",
+      "AWS",
+      "Hetzner",
+      "Docker",
+      "FastAPI",
+      "Next.js",
+      "Asterisk",
+      "Kamailio"
+    ]
+  },
+  {
     "role": "VoIP AI Integration Engineer",
     "org": "Basal Analytics Pvt. Ltd. (desible.ai)",
     "period": "Dec 2025 · 30-day delivery",
-    "location": "Remote",
-    "summary": "Configured Asterisk PBX with the AudioSocket module and wrote a Python WebSocket client bridging live calls to the Desible AI voice engine, enabling real-time AI handling of answered outbound calls. Deployed on AWS EC2 with SIP trunk origination.",
+    "location": "India · Remote",
+    "summary": "Configured Asterisk with the AudioSocket module and wrote a Python WebSocket client bridging live answered calls to the desible.ai voice engine — a full end-to-end outbound AI call pipeline. Deployed on AWS EC2 (Ubuntu) with SIP trunk setup for the call-origination partner.",
     "stack": [
       "Asterisk",
       "AudioSocket",
       "Python",
       "WebSocket",
-      "Kamailio",
-      "AWS EC2"
+      "SIP",
+      "AWS EC2",
+      "Kamailio"
     ]
   },
   {
     "role": "AI Backend Developer",
-    "org": "Raiva",
-    "period": "Oct 2025 – Jan 2026",
+    "org": "Raiva (raiva.io)",
+    "period": "Oct 2025 – Jan 2026 · 4 months",
     "location": "Germany · Remote",
-    "summary": "Built a document indexing and search portal supporting text and real-time voice queries over large repositories. Integrated OpenAI for NLU and Whisper for speech-to-text with document-grounded conversational responses. Deployed on Hetzner Cloud.",
+    "summary": "Built a document-intelligence portal to query large repositories by text or real-time voice: semantic search, Whisper speech-to-text and document-grounded conversational AI via the OpenAI API. REST backend and web frontend deployed on Hetzner Cloud (Ubuntu).",
     "stack": [
       "Python",
       "OpenAI API",
       "Whisper",
       "PostgreSQL",
+      "Semantic search",
+      "REST",
       "Hetzner"
     ]
   },
   {
     "role": "VoIP Engineer",
-    "org": "Lancelot Technology",
+    "org": "Lancelot Technology (lancelotech.com)",
     "period": "Aug – Sep 2025 · 45-day delivery",
     "location": "Remote",
-    "summary": "Configured Asterisk and Kamailio across two Ubuntu servers with a custom admin panel for extension provisioning, call routing and tenant management. Designed multilingual IVR with language detection and prompt playback.",
+    "summary": "Built a dual-server Asterisk + Kamailio platform with SIP trunks on both servers, a custom admin panel for extensions, call routing and tenants, and a multilingual IVR with voice/language detection and prompt playback.",
     "stack": [
       "Asterisk",
       "Kamailio",
+      "Ubuntu",
+      "SIP",
       "IVR",
       "Python",
-      "Bash",
-      "Ubuntu"
+      "Bash"
     ]
   },
   {
@@ -48,7 +69,7 @@
     "org": "IWALINK SA",
     "period": "May – Jun 2025 · 51-day delivery",
     "location": "Switzerland · Remote",
-    "summary": "Delivered Asterisk PBX from scratch on hosted hardware: softphone login, inbound/outbound calling, voicemail, IVR and SIP trunk integration. Wrote Bash automation and Python AGI programs for dynamic routing, plus an admin panel.",
+    "summary": "Delivered an Asterisk PBX from scratch on a hosted server: softphone registration, inbound/outbound calls, voicemail, IVR and SIP trunk integration. Wrote Bash automation and Python AGI programs for dynamic routing, plus an admin panel for extension control, SIP trunk status and IVR editing.",
     "stack": [
       "Asterisk",
       "SIP trunk",
@@ -61,27 +82,31 @@
   {
     "role": "Network Associate",
     "org": "TELUS Digital",
-    "period": "Jan 2022 – Aug 2025",
+    "period": "Jan 2022 – Aug 2025 · 3 yrs 8 mo",
     "location": "Canada · Remote",
-    "summary": "Command-based programming, testing and troubleshooting of GTD 5 and DMS 100 telephony switches. Resolved SIP/ISUP call and trunking faults via call tracing and pcap analysis using IRIS, CGIS and Wireshark. Owned incident lifecycle, escalation and RCA.",
+    "summary": "Programmed, tested and troubleshot GTD-5 and DMS-100 telephony switches by command line for one of Canada's largest telecom providers. Resolved SIP, ISUP and SIP-trunking faults via call tracing and .pcap analysis (IRIS, CGIS, Wireshark). Owned the full incident lifecycle in Lynx and ServiceNow: escalation, RCA documentation and B2B client communication.",
     "stack": [
-      "GTD 5",
-      "DMS 100",
+      "GTD-5",
+      "DMS-100",
       "SIP",
       "ISUP",
       "Wireshark",
+      "IRIS",
+      "CGIS",
+      "Lynx",
       "ServiceNow"
     ]
   },
   {
     "role": "Technical Support Advisor I",
     "org": "Concentrix",
-    "period": "Feb 2021 – Oct 2021",
+    "period": "Feb 2021 – Oct 2021 · 9 mo",
     "location": "Office + Remote",
-    "summary": "Hardware and software support for consumer and enterprise customers. Full remote diagnosis via Rescue, TeamViewer and AnyDesk. Case logging and escalation in SAP and MSD.",
+    "summary": "Diagnosed laptop/desktop hardware faults (RAM, HDD, display, keyboard, PSU) and OS/driver/application issues for consumer and enterprise customers in English and Hindi. Resolved cases via remote control (Rescue, TeamViewer, AnyDesk); logged, escalated and documented in SAP and MSD 365.",
     "stack": [
       "SAP",
-      "MSD",
+      "MSD 365",
+      "Rescue",
       "TeamViewer",
       "AnyDesk",
       "Windows"

@@ -1,10 +1,9 @@
 # Siddhant Kumar
 
-Full-Stack Developer · VoIP and Telephony Engineer · AI System Developer
+I am Siddhant Kumar, Full-Stack Developer.
 
-Building production-grade telecom infrastructure, AI voice agents, and scalable web platforms for clients in Switzerland, Germany, India and Canada.
+5+ years of hands-on work across Languages: Python, JavaScript, TypeScript, Java, C, C++.
 
-- **VoIP** — Asterisk, Kamailio, SIP/ISUP, RTP/RTCP, WebRTC, pcap analysis
-- **Backend** — Python, FastAPI, Django, Node.js, PostgreSQL, Redis
-- **AI** — LLM orchestration, agentic workflows, STT/TTS voice pipelines
-- **Platform** — Docker, Kubernetes, Terraform, GitHub Actions, AWS, Hetzner
+Based in Bihar, India · Remote worldwide. 24x7.
+
+[Get in touch](index.html#contact) or [book a call](book.html).

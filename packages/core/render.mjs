@@ -65,6 +65,26 @@ export async function renderSite(siteDir, outDir) {
   const name = profile.full_name || cfg.owner || cfg.id;
   const year = new Date().getFullYear();
   const nav = cfg.nav || {};
+  // About's description comes from about.md's own first paragraph, not from
+  // profile.headline. A headline is a title the owner may shorten at will - it
+  // fell to 20 chars and silently degraded the About search snippet. The page
+  // body is the honest source, and it is already rich.
+  const aboutDesc = () => {
+    try {
+      const md = readFileSync(join(siteDir, 'content', 'about.md'), 'utf8');
+      const para = md.split(/\n\s*\n/).map(x => x.trim())
+        .find(x => x && !/^#/.test(x) && !/^[-*]/.test(x));
+      if (para) {
+        const plain = para.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+          .replace(/[*_`>#]/g, '').replace(/\s+/g, ' ').trim();
+        if (plain.length >= 50) {
+          return plain.length <= 160 ? plain : plain.slice(0, 157).replace(/\s+\S*$/, '').trim() + '...';
+        }
+      }
+    } catch {}
+    return profile.headline || '';
+  };
+
   // Page descriptions are DERIVED from the owner's own data, never invented.
   // 'Book an appointment' (19 chars) is not a search snippet, and R8 forbids the
   // normalizer fabricating one. These live in renderSite scope, beside svc and
@@ -154,7 +174,7 @@ export async function renderSite(siteDir, outDir) {
       + '<p class="status" data-status role="status" aria-live="polite"></p></form></div></div></section>' });
 
   const avatar = profile.avatar ? B + 'assets/media/' + profile.avatar : '';
-  pages['about.html'] = layout({ title:'About — ' + name, desc: profile.headline || '', active:'about',
+  pages['about.html'] = layout({ title:'About — ' + name, desc: aboutDesc(), active:'about',
     body:'<section><div class="wrap"><div class="profile">'
       + (avatar ? '<img class="avatar" src="' + esc(avatar) + '" alt="' + esc(name) + '" width="132" height="132">' : '<div class="avatar"></div>')
       + '<div><h1 style="font-size:2rem;margin:0 0 6px">' + esc(name) + '</h1>'

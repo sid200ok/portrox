@@ -1,7 +1,89 @@
 [
   {
-    "title": "PBX-Platform",
-    "summary": "Private multi-tenant telecom core driven by a normalized 12-microservice, 76-table schema. Resilient Kamailio SIP proxy load balancers fronting Asterisk endpoints for unified extension provisioning.",
+    "title": "Veda (private)",
+    "summary": "Multi-tenant, full-duplex Voice-AI and WebRTC infrastructure: real-time dual-channel audio streaming over WebSockets, bridging Asterisk and Kamailio telephony to AI agents. Private repository — details on request.",
+    "stack": [
+      "FastAPI",
+      "Asterisk",
+      "Kamailio",
+      "WebRTC",
+      "WebSocket"
+    ],
+    "url": "https://github.com/sid200ok"
+  },
+  {
+    "title": "Sasyashri",
+    "summary": "Multi-tenant B2B agri-wholesale marketplace: 8 role-based portals under unified WebAuthn passkey + 2FA security on a 50+ model schema. Streaming AI voice/chat agents with per-user RAG (Hindi/English), OCR invoice-to-stock ingestion, GST filing via GSP APIs, installable PWA.",
+    "stack": [
+      "Next.js 14",
+      "NestJS",
+      "Prisma",
+      "PostgreSQL 16",
+      "Redis",
+      "NVIDIA Riva/NIM",
+      "LiveKit",
+      "Tesseract",
+      "Docker",
+      "Prometheus/Grafana"
+    ],
+    "url": "https://github.com/sid200ok"
+  },
+  {
+    "title": "OminiVoice",
+    "summary": "In-browser WebRTC voice-agent testing workbench with instant audio loopback and transcripts — no PSTN/SIP needed. Multi-tenant lead-dialling queues on Celery with usage-based Stripe billing.",
+    "stack": [
+      "FastAPI",
+      "React",
+      "TypeScript",
+      "Pipecat",
+      "FastRTC",
+      "Celery",
+      "Stripe"
+    ],
+    "url": "https://github.com/sid200ok"
+  },
+  {
+    "title": "TranStream",
+    "summary": "Open-source, local-first transcription studio: live mic (WebSocket), file upload and bearer-key public API feed one FFmpeg → VAD → Whisper pipeline at ~22–45× real time on CPU. Durable lease/heartbeat job queue with retries and crash recovery, rate limiting, 62-assertion API suite.",
+    "stack": [
+      "Django",
+      "Channels",
+      "Faster-Whisper",
+      "Silero VAD",
+      "FFmpeg",
+      "Redis",
+      "systemd"
+    ],
+    "url": "https://github.com/sid200ok"
+  },
+  {
+    "title": "MyCode",
+    "summary": "Autonomous agentic coding CLI/TUI: local-embedding semantic cache to cut API token cost, Tree-sitter indexing for precise prompt context, workspace folder-trust ledger.",
+    "stack": [
+      "Python",
+      "ReAct loop",
+      "ChromaDB",
+      "Tree-sitter",
+      "SQLite"
+    ],
+    "url": "https://github.com/sid200ok"
+  },
+  {
+    "title": "MyClaude (private)",
+    "summary": "Free-to-run API proxy in Go that translates Claude Code requests into OpenAI-compatible calls routed to NVIDIA NIM, with multi-model failover, key rotation and Nginx throttling. Private repository — details on request.",
+    "stack": [
+      "Go",
+      "LiteLLM",
+      "NVIDIA NIM",
+      "Nginx",
+      "systemd",
+      "Bash"
+    ],
+    "url": "https://github.com/sid200ok"
+  },
+  {
+    "title": "PBX-Platform (private)",
+    "summary": "Multi-tenant telecom core: 12 microservices, 76-table schema, Kamailio SIP load balancers over Asterisk back-ends with unified extension provisioning. Private repository — details on request.",
     "stack": [
       "Asterisk",
       "Kamailio",
@@ -11,58 +93,106 @@
     "url": "https://github.com/sid200ok"
   },
   {
-    "title": "OminiVoice",
-    "summary": "In-browser WebRTC testing workbench with instant audio loopback and transcripts, no PSTN/SIP dependency. Multi-tenant lead dialling queues via Celery with usage-based Stripe billing.",
+    "title": "VahiNav (private)",
+    "summary": "P2P parcel-delivery and ridesharing platform for India: three PWAs (User, Partner, Admin) with real-time tracking and geospatial matching. Private repository — details on request.",
+    "stack": [
+      "Node.js",
+      "PostGIS",
+      "WebSockets",
+      "PWA"
+    ],
+    "url": "https://github.com/sid200ok"
+  },
+  {
+    "title": "Dirmile",
+    "summary": "Weather-aware truck routing PWA: samples forecasts at each checkpoint ETA, grades wind/rain/snow risk and ranks routes deterministically. 168 passing tests, CI on every push, SSRF-safe tile proxy.",
+    "stack": [
+      "Django/DRF",
+      "React 18",
+      "TypeScript",
+      "Leaflet",
+      "OSRM",
+      "Cloudflare Tunnel"
+    ],
+    "url": "https://github.com/sid200ok"
+  },
+  {
+    "title": "Portrox",
+    "summary": "Self-hostable portfolio engine: private local Studio renders static sites and publishes to GitHub Pages — it powers this very site. UI-only credentials, RLS-hardened schema, 15 verification gates, AES-256-GCM encrypted backups.",
+    "stack": [
+      "Node.js (zero runtime deps)",
+      "Supabase RLS",
+      "Bash"
+    ],
+    "url": "https://github.com/sid200ok"
+  },
+  {
+    "title": "Pagez",
+    "summary": "Multi-tenant PWA for creators: portfolio microsite, link-in-bio, booking, payments, analytics and freemium plans with central tenant/plan control.",
+    "stack": [
+      "Next.js",
+      "TypeScript",
+      "Drizzle",
+      "PostgreSQL",
+      "BullMQ",
+      "MinIO",
+      "K3s"
+    ],
+    "url": "https://github.com/sid200ok"
+  },
+  {
+    "title": "Spotter Freight ML",
+    "summary": "Freight-rate ML workbench: LightGBM regressor on 48K+ rows with a multi-step wizard that validates tabular input before execution.",
     "stack": [
       "FastAPI",
-      "React",
-      "Pipecat",
-      "Celery",
-      "Stripe"
+      "Next.js",
+      "LightGBM",
+      "scikit-learn",
+      "Pandas"
+    ],
+    "url": "https://github.com/sid200ok"
+  },
+  {
+    "title": "MPS",
+    "summary": "Linux Memory Protection System daemon: admits, warns, queues or blocks new processes by memory pressure without killing running ones. One-command install, boot auto-start.",
+    "stack": [
+      "Bash",
+      "systemd",
+      "cgroups v2",
+      "zram",
+      "KSM"
+    ],
+    "url": "https://github.com/sid200ok"
+  },
+  {
+    "title": "Zero2Hero",
+    "summary": "Open-source curriculum of 10 production builds spanning Linux, C/C++, Python, AI/ML, Asterisk, Kamailio, secure SIP routing, WebRTC and DevSecOps.",
+    "stack": [
+      "Python",
+      "C/C++",
+      "Asterisk",
+      "Kamailio"
     ],
     "url": "https://github.com/sid200ok"
   },
   {
     "title": "FuelRoute Pro",
-    "summary": "Greedy cost-optimization engine over live map geometry to find cheapest fuel stops per vehicle profile. Sub-30ms execution via SHA-256 coordinate-geometry caching.",
+    "summary": "Greedy optimiser for cheapest U.S. fuel stops per vehicle profile over live map geometry; sub-30 ms execution via SHA-256 coordinate-geometry caching.",
     "stack": [
       "Django",
       "OSRM",
       "Leaflet",
+      "HTMX",
       "Redis"
     ],
     "url": "https://github.com/sid200ok"
   },
   {
-    "title": "MyCode",
-    "summary": "Autonomous agentic coding CLI/TUI using local embeddings for semantic caching to cut token cost. Tree-sitter codebase indexing for surgical prompt context behind a workspace trust ledger.",
+    "title": "Ecom Web App",
+    "summary": "E-commerce blueprint covering catalog, cart and checkout.",
     "stack": [
-      "Python",
-      "ChromaDB",
-      "Tree-sitter",
-      "SQLite"
-    ],
-    "url": "https://github.com/sid200ok"
-  },
-  {
-    "title": "Sasyashri",
-    "summary": "Multi-tenant B2B agri-wholesale marketplace with 8 role-based portals and WebAuthn passkeys. Low-latency streaming AI voice agents via NVIDIA Riva plus OCR invoice parsing.",
-    "stack": [
-      "Next.js",
-      "NestJS",
-      "Prisma",
-      "NVIDIA Riva"
-    ],
-    "url": "https://github.com/sid200ok"
-  },
-  {
-    "title": "Spotter ML Platform",
-    "summary": "Industrial ML workbench training a LightGBM regressor on 48K+ rows to predict logistics freight rates. Multi-step wizard pre-parses tabular structure to avoid mid-cycle memory failures.",
-    "stack": [
-      "FastAPI",
-      "Next.js",
-      "LightGBM",
-      "Pandas"
+      "React",
+      "FastAPI"
     ],
     "url": "https://github.com/sid200ok"
   }
