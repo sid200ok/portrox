@@ -19,6 +19,7 @@
  * argv token, and that no other module can reach the backup repo.
  */
 import { readFileSync, readdirSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 
 let bad = 0;
@@ -110,6 +111,36 @@ console.log('\n-- the Studio button still works, locally --');
 read('packages/cli/studio-daemon.mjs').includes('/api/backup/run')
   ? ok('/api/backup/run is still routed (it calls the local-only choke point)')
   : fail('/api/backup/run is missing - the button would break');
+
+console.log('\n-- no backup artifact is tracked, and none is in history --');
+// .gitignore is a convenience. It does nothing for an already-tracked file and
+// nothing at all for history. These two audits are the control.
+const BAD = f => /(^|\/)(backups|backups-offsite|backups-[^/]*|portrox-quarantine-[^/]*)\//.test(f)
+  || /\.pxb(\.|$)/.test(f) || /\.(dump|backup)$/.test(f);
+const ls = spawnSync('git', ['ls-files'], { encoding: 'utf8' });
+if (ls.status !== 0) fail('cannot list tracked files');
+else {
+  const files = String(ls.stdout).split('\n').filter(Boolean);
+  const hits = files.filter(BAD);
+  hits.length === 0
+    ? ok('no tracked file is a backup or bundle (' + files.length + ' examined)')
+    : fail('THESE TRACKED FILES ARE BACKUPS: ' + hits.join(', '));
+}
+const hist = spawnSync('git', ['log', '--all', '--name-only', '--pretty=format:'], { encoding: 'utf8' });
+if (hist.status !== 0) fail('cannot read git history');
+else {
+  const hh = [...new Set(String(hist.stdout).split('\n').filter(Boolean).filter(BAD))];
+  hh.length === 0
+    ? ok('no backup artifact anywhere in git history')
+    : fail('git HISTORY contains backup artifacts: ' + hh.slice(0, 8).join(', '));
+}
+const gi = read('.gitignore').split('\n').map(x => x.trim());
+for (const rule of ['backups/', 'backups-offsite/', '*.pxb']) {
+  gi.includes(rule) ? ok('.gitignore has ' + rule) : fail('.gitignore missing ' + rule);
+}
+read('.pre-commit-config.yaml').includes('forbid-backup-artifacts')
+  ? ok('pre-commit refuses backup artifacts at the index')
+  : fail('pre-commit has no backup refusal hook');
 
 note('this gate proves the CODE cannot push. It does not prove a second copy exists.');
 note('DURABILITY: ONE COPY. Copy backups/ off this machine yourself.');

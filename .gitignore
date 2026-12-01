@@ -16,3 +16,18 @@ sites/*/assets/**/originals/
 backups/
 backups-offsite/
 .content-history/
+
+# Backup artifacts are refused by EXTENSION and by PREFIX too, not only by the
+# two directory names. A bundle dropped in the repo root or in docs/ would
+# otherwise be staged by `git add -A`.
+#
+# .gitignore is a CONVENIENCE, not a control: it does nothing for a file that is
+# already tracked, and nothing at all for history. The actual controls are the
+# forbid-backup-artifacts pre-commit hook and verify-no-remote-backup.mjs, which
+# audit tracked files AND full history.
+*.pxb
+*.pxb.*
+backups-*/
+portrox-quarantine-*/
+*.backup
+*.dump

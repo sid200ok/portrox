@@ -8,6 +8,11 @@ repos:
         entry: "Real .env / config.json must never be committed. .env.example is allowed."
         language: fail
         files: '(^|/)(\.env(\.(?!example$)[^/]*)?|config\.json)$'
+      - id: forbid-backup-artifacts
+        name: forbid committing backups or encrypted bundles
+        entry: "Backups and .pxb bundles contain lead PII. They stay in backups/ on this machine and are never committed. .gitignore does not protect an already-tracked file; this hook does."
+        language: fail
+        files: '(^|/)(backups|backups-offsite|backups-[^/]*|portrox-quarantine-[^/]*)/|\.pxb(\.|$)|\.dump$|\.backup$'
       - id: gitleaks-staged
         name: gitleaks (staged index, native)
         entry: scripts/gitleaks-staged.sh
