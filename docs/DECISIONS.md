@@ -403,3 +403,24 @@ New standing rule:
 - Seventh instance of a proxy standing in for a directly observable property.
   The pattern is now explicit: prefer a positive allowlist of what code CAN do
   over a denylist of words it contains.
+
+## Addendum 2026-12-01 (a comment is not a call - twice in three turns)
+
+- R22 When scanning source for a forbidden capability, strip comment lines FIRST
+  and assert a positive executable shape as well. A negative substring scan over
+  raw text matches the comment that explains the prohibition.
+- Instance: verify-tool-pins scanned the raw workflow for /api\.github\.com/ and
+  failed on the comment saying "github.com release download, NOT api.github.com".
+  There was no such call. This is the eighth proxy-for-property error and the
+  second comment-tripped denylist in three turns - written two turns AFTER D42
+  recorded the rule against it. Recording a rule is not applying it.
+- The gate now strips line-leading '#' before negative scans, and positively
+  asserts the pinned releases/download/v${V} URL and the literal
+  [ "$GOT" = "$V" ] parity check. Rewording the comment would have hidden the
+  symptom instead of removing the class.
+- Closed by measurement, not assumption: supabase-keepalive has seven consecutive
+  successes; its only failure was the first run, fixed nine minutes later, and
+  both secrets exist. The concern was worth checking and the answer is green.
+- The commit-hook auto-fix was end-of-file-fixer adding a newline to
+  .gitleaks-version, confirmed by od -c. Both the workflow (tr -d on read) and the
+  gate (whitespace-stripping compare) are unaffected.
