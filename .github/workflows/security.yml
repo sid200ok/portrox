@@ -18,22 +18,38 @@ jobs:
         with: { fetch-depth: 0 }
       - uses: actions/setup-node@v4
         with: { node-version: '24' }
-      - name: Install gitleaks (native, pinned to latest release)
+      # .gitleaks-version is generated from the LOCAL binary and committed, so
+      # CI and the developer run the SAME scanner. The previous step was named
+      # "pinned to latest release", which is a contradiction: latest is not a pin.
+      - name: Install gitleaks at the pinned version (no API call)
         run: |
           set -euo pipefail
-          TAG="$(curl -fsSL https://api.github.com/repos/gitleaks/gitleaks/releases/latest | sed -n 's/.*"tag_name": "\(v[0-9.]*\)".*/\1/p' | head -n1)"
-          [ -n "$TAG" ] || { echo "::error::cannot resolve gitleaks version"; exit 1; }
-          V="${TAG#v}"
-          curl -fsSL -o /tmp/gl.tgz "https://github.com/gitleaks/gitleaks/releases/download/${TAG}/gitleaks_${V}_linux_x64.tar.gz"
+          V="$(tr -d ' \t\r\n' < .gitleaks-version)"
+          [ -n "$V" ] || { echo "::error::.gitleaks-version is empty"; exit 1; }
+          case "$V" in [0-9]*.[0-9]*.[0-9]*) ;; *) echo "::error::not a version: $V"; exit 1 ;; esac
+          # github.com release download, NOT api.github.com. An unauthenticated
+          # API call from a shared runner IP hits the 60/hour limit and returns
+          # 403 - which is exactly how this job failed before.
+          curl -fsSL --retry 3 --retry-delay 2 -o /tmp/gl.tgz \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${V}/gitleaks_${V}_linux_x64.tar.gz"
           tar -xzf /tmp/gl.tgz -C /tmp gitleaks
           sudo install -m 0755 /tmp/gitleaks /usr/local/bin/gitleaks
-          gitleaks version
+          GOT="$(gitleaks version | tr -d ' \t\r\n')"
+          [ "$GOT" = "$V" ] || { echo "::error::version drift: pinned $V, installed $GOT"; exit 1; }
+          echo "gitleaks $GOT == pinned $V (local/CI parity)"
+      # The probe password must NOT appear in .gitleaks.toml stopwords, and the
+      # key must NOT be a vendor documentation example. The site repo's probe
+      # used Pr0bePassw0rdX (a stopword) and AKIAIOSFODNN7EXAMPLE (allowlisted by
+      # gitleaks defaults), so it could never fire and reported a false verdict.
       - name: Positive control (runtime-assembled probe)
         run: |
           set -euo pipefail
           mkdir -p /tmp/probe
           P1='postgres://probe_user'; P2=':K7qR2mX9vT4wZ8pL'; P3='@db.example.invalid:5432/postgres'
           printf 'DATABASE_URL=%s%s%s\n' "$P1" "$P2" "$P3" > /tmp/probe/planted.txt
+          if grep -qF 'K7qR2mX9vT4wZ8pL' .gitleaks.toml; then
+            echo "::error::probe password appears in .gitleaks.toml - the control would be silent"; exit 1
+          fi
           set +e
           gitleaks dir /tmp/probe --config "$PWD/.gitleaks.toml" --redact --no-banner --exit-code 1 >/dev/null 2>&1
           rc=$?; set -e
