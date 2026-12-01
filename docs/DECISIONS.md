@@ -368,3 +368,21 @@ New standing rule:
 - Decision: do NOT rebuild 95 offsite commits. It costs 95 scrypt derivations and
   95 pushes to restore history that is almost entirely identical 6-7 row
   snapshots. Every future release appends. Spend the effort on retention instead.
+
+## Addendum 2026-12-01 (a backup must be all-or-nothing)
+
+- D40 backup-db read in full. Three holes, all closed by reading everything into
+  memory before writing anything: (1) the manifest was written even when a table
+  query failed, so a 13-of-14 snapshot became the newest local one, which is what
+  backup-offsite ships; (2) an unsafely named table was SKIPped without
+  incrementing bad, giving an incomplete snapshot a green BACKUP OK; (3) mkdirSync
+  ran before tables were listed, so any early failure left an empty directory.
+  Migration versions were also fetched inside a silent catch, so a backup could
+  omit the schema it must restore onto. Now any failure writes nothing and exits
+  1, proven by running against a nonexistent ref and asserting the directory
+  count is unchanged.
+- D41 release.sh reported committed=no when the tree was clean and HEAD already
+  covered the artifact. That is the exact signature of the live-ahead-of-repo
+  incident, so a benign run looked like the failure. Three states now: yes (new
+  commit), already (clean tree), no (dirty tree, danger). Push additionally
+  refuses a dirty tree, which is the real guard against shipping uncommitted work.

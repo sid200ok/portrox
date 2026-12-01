@@ -76,7 +76,8 @@ fi
 
 echo "== commit (before publish, so every live artifact has a commit) =="
 if [ -z "$(git status --porcelain)" ]; then
-  echo "NOTE nothing to commit - releasing the existing HEAD"
+  echo "NOTE nothing to commit - HEAD already covers this artifact"
+  COMMITTED="already"
 else
   git add -A || die "git add failed"
   if git commit -m "$MSG" >/tmp/portrox-commit.log 2>&1; then
@@ -131,6 +132,9 @@ if [ -n "$(git status --porcelain)" ]; then
 fi
 
 echo "== push =="
+if [ -n "$(git status --porcelain)" ]; then
+  die "the working tree is dirty after publish - the live artifact is NOT fully committed"
+fi
 git push origin main || die "git push failed - published, live and committed locally; push when connectivity returns"
 PUSHED="yes"
 
