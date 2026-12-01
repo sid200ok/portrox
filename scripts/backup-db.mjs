@@ -19,7 +19,7 @@
  *      empty snapshot directory behind
  * A partial backup labelled as a backup is worse than no backup.
  */
-import { mkdirSync, writeFileSync, existsSync, readFileSync, appendFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync, existsSync, readFileSync, appendFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadConfig, accessToken } from '../packages/cli/config-store.mjs';
 import * as M from '../packages/cli/supabase-mgmt.mjs';
@@ -75,15 +75,23 @@ try {
   manifest.migrations = (Array.isArray(migs) ? migs : []).map(x => String(x.version || ''));
 } catch (e) { die('cannot list migrations: ' + String(e.message).split('\n')[0].slice(0, 160)); }
 
-// Complete. Write once.
-mkdirSync(dir, { recursive: true, mode: 0o700 });
-const gi = join(process.cwd(), '.gitignore');
-const cur = existsSync(gi) ? readFileSync(gi, 'utf8') : '';
-if (!/^backups\/$/m.test(cur)) appendFileSync(gi, (cur.endsWith('\n') || !cur ? '' : '\n') + 'backups/\n');
-for (const t of tables) {
-  writeFileSync(join(dir, t + '.json'), JSON.stringify(payload[t], null, 2) + '\n', { mode: 0o600 });
+// Complete in memory. Write once, and remove the directory if ANY write fails:
+// a half-written snapshot is the same lie as a half-read one. ENOSPC or a
+// permission change mid-loop must not leave a directory behind for offsite or
+// the integrity gate to trip over.
+try {
+  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  const gi = join(process.cwd(), '.gitignore');
+  const cur = existsSync(gi) ? readFileSync(gi, 'utf8') : '';
+  if (!/^backups\/$/m.test(cur)) appendFileSync(gi, (cur.endsWith('\n') || !cur ? '' : '\n') + 'backups/\n');
+  for (const t of tables) {
+    writeFileSync(join(dir, t + '.json'), JSON.stringify(payload[t], null, 2) + '\n', { mode: 0o600 });
+  }
+  writeFileSync(join(dir, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n', { mode: 0o600 });
+} catch (e) {
+  try { rmSync(dir, { recursive: true, force: true }); } catch {}
+  die('write failed, directory removed: ' + String(e.message).split('\n')[0].slice(0, 160));
 }
-writeFileSync(join(dir, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n', { mode: 0o600 });
 const total = Object.values(manifest.tables).reduce((a, b) => a + b, 0);
 console.log('\ntotal rows: ' + total + ' | manifest written | backups/ gitignored');
 console.log(tables.length + '/' + tables.length + ' tables, ' + manifest.migrations.length + ' migration versions');
