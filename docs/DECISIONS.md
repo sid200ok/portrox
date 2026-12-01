@@ -326,3 +326,45 @@ New standing rule:
 - The gate now FAILS LOUDLY on 200 or 400 with a valid token and no session:
   that would mean the handler ran unauthenticated. 404 means unrouted. Only 401
   is a pass.
+
+## Addendum 2026-12-01 (offsite history destroyed, and the tool said it was preserved)
+
+- D38 Incident: sid200ok/portrox-backups was deleted. The next release printed
+  "created PRIVATE repo", then "cloned existing backup repo (history preserved)",
+  then "repo now has 1 commits" - down from 43. Forty-three encrypted restore
+  points were destroyed and no gate noticed. Account repos fell 28 -> 24.
+- The phrase "history preserved" is printed after ANY clone, including a clone of
+  a repo created empty seconds earlier. A durability claim must be measured, not
+  asserted by the code path that happened to run.
+- verify-backup-depth.mjs now remembers the last offsite depth in
+  ~/.portrox/backup-depth.json and FAILS on any decrease, and FAILS when offsite
+  holds one bundle while many local snapshots exist. It also counts local
+  snapshots, because after a loss they are the only deep history.
+- Durability is not two copies until BOTH are verified. Local backups survived;
+  the offsite copy did not. Never delete the backup repo.
+- Inventory reported THIN intro.md (39 words) and GAPS=1, then the release summary
+  said RELEASE OK without mentioning it. release.sh now surfaces inventory gaps.
+- Open identity inconsistency: seo.title still advertises VoIP and AI while
+  profile.headline is now only "Full-Stack Developer". Owner's choice, flagged.
+
+## Addendum 2026-12-01 (correcting the severity, and a sixth proxy error)
+
+- D39 Correction to D38: the CURRENT database was always recoverable offsite. The
+  recreated repo holds today's bundle, encrypted under the current key, round trip
+  verified. What was destroyed was HISTORICAL restore points, not the current one.
+  Local history is intact: 95 snapshots, 6.0 MB, 2026-11-19 through today.
+- My first depth gate failed whenever offsite held fewer bundles than local. That
+  is count PARITY - a proxy. Offsite never mirrored local (43 commits against ~95
+  snapshots). The real properties are CURRENCY (offsite within 26h of the newest
+  local snapshot, so the current state is recoverable) and MONOTONICITY (depth
+  never decreases). The gate now measures both and reports the gap as a NOTE.
+  Sixth instance of substituting a proxy for the property.
+- Bundle names use the seal clock, not the snapshot directory name, so the two
+  timestamps differ by about a second. They are compared with a tolerance, never
+  by string equality.
+- The unconditional "history preserved" string is removed from backup-offsite.
+  The measured commit count was already printed on a later line; the claim added
+  nothing except a falsehood when the repo had just been created empty.
+- Decision: do NOT rebuild 95 offsite commits. It costs 95 scrypt derivations and
+  95 pushes to restore history that is almost entirely identical 6-7 row
+  snapshots. Every future release appends. Spend the effort on retention instead.

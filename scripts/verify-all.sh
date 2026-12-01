@@ -101,6 +101,8 @@ step "site intake state (pause/resume)"
 node scripts/run-gate.mjs scripts/verify-site-state.mjs || stop "pause/resume does not control intake, or the site was left in the wrong state"
 step "intake controls routed and gated"
 node scripts/run-gate.mjs scripts/verify-site-api.mjs || stop "the intake controls are unrouted, ungated, or the row would lie about being live"
+step "backup depth (offsite never shrinks)"
+node scripts/run-gate.mjs scripts/verify-backup-depth.mjs || stop "offsite backup history shrank or is not a real second copy"
 step "database audit (grants, RLS, future booking)"
 node scripts/run-gate.mjs scripts/audit-db.mjs || stop "database audit failed - grants, RLS or booking are not provably correct"
 

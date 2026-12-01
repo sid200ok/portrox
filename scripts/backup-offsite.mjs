@@ -109,7 +109,7 @@ try {
   // Clone first and APPEND. Init only when the remote is genuinely empty.
   const cloned = git(['clone', '--quiet', auth.url, tmp], true);
   if (cloned.ok) {
-    console.log('OK   cloned existing backup repo (history preserved)');
+    console.log('OK   cloned the remote backup repo');
   } else {
     console.log('NOTE remote empty or uncloneable - initialising: ' + cloned.out.slice(0, 120));
     git(['init', '-q', '-b', 'main']);

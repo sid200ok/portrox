@@ -68,7 +68,11 @@ PORTROX_SKIP_LIVE=1 bash scripts/verify-all.sh \
   || die "verify-all failed - nothing committed, nothing published, nothing pushed"
 
 echo "== inventory =="
-node scripts/inventory.mjs
+node scripts/inventory.mjs | tee /tmp/portrox-inventory.log
+if grep -q 'INVENTORY GAPS=' /tmp/portrox-inventory.log; then
+  echo "NOTE content gaps present - advisory, not blocking:"
+  sed -n '/INVENTORY GAPS=/,$p' /tmp/portrox-inventory.log
+fi
 
 echo "== commit (before publish, so every live artifact has a commit) =="
 if [ -z "$(git status --porcelain)" ]; then
