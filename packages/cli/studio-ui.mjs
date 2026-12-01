@@ -695,6 +695,42 @@ function vSettings(){
     var C=S.ct||{},sites=S.sites||[],cs=C.site||(sites[0]&&sites[0].id)||'';
     var sopts=sites.map(function(x){return '<option value="'+h(x.id)+'"'+(cs===x.id?' selected':'')+'>'+h(x.id)+'</option>'}).join('');
     var fs=C.files||[],fopts=fs.map(function(x){return '<option value="'+h(x.file)+'"'+(C.file===x.file?' selected':'')+'>'+h(x.file)+' ('+x.bytes+'B)</option>'}).join('');
+    /* Fill-in-the-blank for JSON. Supports scalars, arrays of scalars, and
+       objects/arrays of flat objects to depth 2 - which covers profile,
+       experience, projects, services, availability and site.json. Anything
+       deeper falls back to Text mode rather than silently dropping fields. */
+    var jform=function(txt){
+      var o; try{o=JSON.parse(txt)}catch(e){return '<p class="note">Form mode needs valid JSON. Fix it in Text mode first.</p>'}
+      var rows=[];
+      var add=function(pth,v){
+        var t=(v===null?'null':typeof v);
+        rows.push('<div class="field"><label>'+h(pth.join('.'))+'</label><input class="inp jf" data-jp="'+h(pth.join('.'))+'" data-jt="'+t+'" value="'+h(v===null?'':String(v))+'"></div>');
+      };
+      var walk=function(node,pre,depth){
+        if(depth>2) return false;
+        if(Array.isArray(node)){
+          for(var i=0;i<node.length;i++){
+            var it=node[i];
+            if(it&&typeof it==='object'){ if(!walk(it,pre.concat([String(i)]),depth+1)) return false }
+            else add(pre.concat([String(i)]),it);
+          }
+          return true;
+        }
+        if(node&&typeof node==='object'){
+          for(var k in node){
+            var v=node[k];
+            if(v&&typeof v==='object'){ if(!walk(v,pre.concat([k]),depth+1)) return false }
+            else add(pre.concat([k]),v);
+          }
+          return true;
+        }
+        return false;
+      };
+      if(!walk(o,[],0)) return '<p class="note">This file nests too deeply for form mode. Use Text mode.</p>';
+      if(rows.length===0) return '<p class="note">No scalar fields to edit.</p>';
+      return '<div class="grid g2">'+rows.join('')+'</div>'
+        +'<div class="row wrap"><button class="btn pri" data-act="ctjson">Apply form to text</button></div>';
+    };
     body='<div class="card"><header><h3>Site content</h3>'
       +(C.file?'<span class="pill ok"><span class="dot"></span>'+h(C.file)+'</span>':'<span class="pill mute">no file open</span>')+'</header>'
       +'<p class="desc">Edit the portfolio without touching files on disk. Saves are validated server-side, written atomically, and the previous version is archived. Identity, database binding and publish state are immutable here.</p>'
@@ -705,7 +741,12 @@ function vSettings(){
       +(C.err?'<div class="alert err" style="margin-top:12px">'+h(C.err)+'</div>':'')
       +(C.text!==undefined
         ? '<div class="hr"></div><div class="field"><label>'+h(C.file)+' · '+h(C.kind||'')+' · '+C.text.length+' chars</label>'
-          +'<textarea class="inp mono" id="ct-text" rows="22" spellcheck="false">'+h(C.text)+'</textarea>'
+          +'<div class="row wrap" style="margin-bottom:8px"><button class="btn sm" data-act="ctvalidate">Validate</button>'
+          +'<button class="btn sm" data-act="ctformat">Format JSON</button>'
+          +'<button class="btn sm" data-act="ctform">'+(C.form?'Text mode':'Form mode')+'</button>'
+          +'<a class="btn sm ghost" href="/preview/'+encodeURIComponent(cs)+'/" target="_blank" rel="noopener">Preview site</a></div>'
+          +(C.check?'<div class="alert '+(C.checkBad?'err':'ok')+'" style="margin-bottom:8px">'+h(C.check)+'</div>':'')
+          +(C.form?jform(C.text):'<textarea class="inp mono" id="ct-text" rows="22" spellcheck="false">'+h(C.text)+'</textarea>')
           +'<p class="hint">JSON must parse and satisfy its shape. Markdown needs at least 3 words and no raw script tags. site.json accepts only seo / nav / theme / flags / pages.cname changes.</p></div>'
           +'<div class="row wrap"><button class="btn pri" data-act="ctsave">Save</button>'
           +'<button class="btn" data-act="ctsavebuild">Save and rebuild</button>'
@@ -940,6 +981,39 @@ function bind(){
 
 /* ---------- actions ---------- */
 function act(a,id,btn){
+  if(a==='ctvalidate'||a==='ctformat'||a==='ctform'||a==='ctjson'){
+    S.ct=S.ct||{};var t=$('ct-text');if(t)S.ct.text=t.value;S.ct.check='';S.ct.checkBad=false;
+    if(a==='ctform'){S.ct.form=!S.ct.form;render();return}
+    if(a==='ctvalidate'){
+      if((S.ct.kind||'')==='json'){
+        try{var o=JSON.parse(S.ct.text);S.ct.check='Valid JSON. Top-level keys: '+Object.keys(o).join(', ')}
+        catch(e){S.ct.check='Invalid JSON: '+e.message;S.ct.checkBad=true}
+      } else {
+        var w=(S.ct.text.trim().match(/\S+/g)||[]).length;
+        var hd=(S.ct.text.match(/^#+\s/gm)||[]).length;
+        var li=(S.ct.text.match(/^\s*[-*]\s/gm)||[]).length;
+        var lk=(S.ct.text.match(/\[[^\]]*\]\([^)]*\)/g)||[]).length;
+        S.ct.check=w+' words, '+hd+' headings, '+li+' list items, '+lk+' links.';
+        if(/<script/i.test(S.ct.text)){S.ct.check+=' Raw script tag present - the server will refuse this.';S.ct.checkBad=true}
+        if(w<3){S.ct.check+=' Fewer than 3 words - the server will refuse this.';S.ct.checkBad=true}
+      }
+      render();return}
+    if(a==='ctformat'){
+      try{S.ct.text=JSON.stringify(JSON.parse(S.ct.text),null,2)+String.fromCharCode(10);S.ct.check='JSON formatted. Not saved yet.'}
+      catch(e){S.ct.check='Cannot format invalid JSON: '+e.message;S.ct.checkBad=true}
+      render();return}
+    var o2;try{o2=JSON.parse(S.ct.text)}catch(e){S.ct.check='Form needs valid JSON first: '+e.message;S.ct.checkBad=true;render();return}
+    var nl=document.querySelectorAll('.jf');
+    for(var i=0;i<nl.length;i++){
+      var pth=nl[i].getAttribute('data-jp').split('.'),ty=nl[i].getAttribute('data-jt'),raw=nl[i].value,v;
+      if(ty==='number'){v=Number(raw);if(!isFinite(v)){S.ct.check='Not a number at '+pth.join('.');S.ct.checkBad=true;render();return}}
+      else if(ty==='boolean'){v=(raw==='true')}
+      else if(ty==='null'){v=(raw===''?null:raw)}
+      else v=raw;
+      var cur=o2;for(var j=0;j<pth.length-1;j++){cur=cur[pth[j]]}
+      cur[pth[pth.length-1]]=v;
+    }
+    S.ct.text=JSON.stringify(o2,null,2)+String.fromCharCode(10);S.ct.form=false;S.ct.check='Form applied to text. Review, then Save.';render();return}
   if(a==='publish'){var pr=(S.sites||[]).filter(function(x){return x.id===id})[0];
     if(pr&&pr.db&&pr.db.intake==='paused'&&!confirm('Intake is PAUSED for '+id+'. Publishing REOPENS contact and booking. Continue?'))return;}
   if(a==='siteedit'){

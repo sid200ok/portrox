@@ -94,7 +94,14 @@ const UI_CHECKS = [
   ['edit opens the content tab', "S.sub='content'"],
   ['edit marks the dropdown sync', 'S.ct.pending=true'],
   ['bind applies the dropdown sync', 'cs.value=S.ct.site'],
-  ['publish confirms when paused', "intake==='paused'&&!confirm"]
+  ['publish confirms when paused', "intake==='paused'&&!confirm"],
+  ['editor validate', 'data-act="ctvalidate"'],
+  ['editor format', 'data-act="ctformat"'],
+  ['editor form mode', 'data-act="ctform"'],
+  ['editor form apply', 'data-act="ctjson"'],
+  ['editor preview link', '/preview/'],
+  ['form builder', 'var jform=function'],
+  ['edits captured before re-render', "if(t)S.ct.text=t.value"]
 ];
 for (const pair of UI_CHECKS) {
   ui.includes(pair[1]) ? ok(pair[0]) : fail('MISSING ' + pair[0] + ' (' + pair[1] + ')');
