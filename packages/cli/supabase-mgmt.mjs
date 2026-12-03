@@ -289,9 +289,29 @@ export async function applySchema(token, ref, repoRoot, { full_history = false, 
   const files = migrationFiles(repoRoot, { bootstrap });
   if (files.length === 0) throw new MgmtError('No migration files selected.', 0, null);
   const applied = []; let via = 'mixed';
+  // A RECORDED MIGRATION MUST NEVER BE RE-APPLIED. portrox_init.sql contains
+  // CREATE OR REPLACE FUNCTION for portrox_submit and portrox_book, so replaying
+  // it silently reverts every later hardening of those functions. That is exactly
+  // what happened: a Bootstrap click reverted validate-before-write, the paid
+  // flag, availability enforcement, the intake ceilings and the initplan-wrapped
+  // policies, while every version stayed recorded and every parity gate passed.
+  // apply-migration.mjs already refused a recorded version; applySchema did not.
+  let recorded;
+  try {
+    const rows = await listMigrations(token, ref);
+    recorded = new Set((Array.isArray(rows) ? rows : []).map(x => String(x.version || '')));
+  } catch (e) {
+    throw new MgmtError('cannot read the migration ledger, refusing to apply blind: ' + e.message, 0, null);
+  }
+  const skipped = [];
   for (const m of files) {
-    if (onStep) onStep(m.file, 'applying');
     const ver = m.name.replace(/_.*$/, '');
+    if (recorded.has(ver)) {
+      skipped.push(m.file);
+      if (onStep) onStep(m.file, 'skipped (version ' + ver + ' already recorded)');
+      continue;
+    }
+    if (onStep) onStep(m.file, 'applying');
     const r = await applySqlSmart(token, ref, m.name, m.sql, ver);
     if (!r.ok) {
       if (r.restricted) throw new MgmtError('migrations endpoint restricted: ' + (r.error || ''), r.status, null);
@@ -302,7 +322,7 @@ export async function applySchema(token, ref, repoRoot, { full_history = false, 
     if (onStep) onStep(m.file, 'ok (' + r.via + ', version ' + ver + ')');
   }
   return {
-    applied, via, count: applied.length, bootstrap, full_history: wantFull,
+    applied, skipped, via, count: applied.length, bootstrap, full_history: wantFull,
     ...(wantFull ? { warning: 'Legacy history applied: contact_messages, legacy_projects and GRANT ALL TO anon are now present.' } : {})
   };
 }

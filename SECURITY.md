@@ -4,7 +4,7 @@
 
 **Do not open a public issue for a security problem.**
 
-Email **sid200ok@duck.com** with `SECURITY: Portrox` in the subject. Include:
+Email **stjl093@gmail.com** with `SECURITY: Portrox` in the subject. Include:
 
 - affected version or commit SHA
 - reproduction steps or a proof of concept

@@ -49,6 +49,16 @@ echo "== daemon =="
 node packages/cli/portrox.mjs start || die "daemon would not start"
 sleep 1
 
+echo "== derived artifacts =="
+# The share card is DERIVED from profile.json, exactly as HTML is derived from
+# markdown. portrox build regenerates HTML but not the card, so editing the
+# profile in the Studio left the card stale and blocked three releases. Telling
+# the operator to remember a command was the wrong answer: a derived artifact
+# belongs to the build. make-og is deterministic, and the freshness gate still
+# proves the shipped bytes match the current profile - guaranteed by
+# construction now, not by inspection.
+node scripts/make-og.mjs || die "share card generation failed"
+
 echo "== normalise (before anything irreversible) =="
 if command -v pre-commit >/dev/null 2>&1; then
   if pre-commit run --all-files >/tmp/portrox-normalise.log 2>&1; then

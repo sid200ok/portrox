@@ -127,7 +127,28 @@ try {
   await expectRefusal('past slot', new Date(Date.now() - 86400000).toISOString(), DUR, 'past_slot');
   await expectRefusal('Sunday 03:00 local', AV.sundayThreeAm(rules), DUR, 'outside_availability');
   const anchor = AV.nextValidSlot(rules, { daysAhead: 21 });
-  await expectRefusal('valid day, before the window', new Date(Date.parse(anchor) - 3600000).toISOString(), DUR, ['outside_availability', 'off_grid']);
+  // The old probe subtracted exactly one hour and ASSUMED that lands outside the
+  // window. It only does when the anchor is the FIRST slot of a window.
+  // nextValidSlot snaps from Date.now(), so at other wall-clock times the anchor
+  // is mid-window and anchor-1h is still inside it - a legitimate acceptance that
+  // this gate reported as a product failure. DERIVE the instant instead: step
+  // back a minute at a time until the local time precedes the earliest rule start
+  // on a day that HAS a rule. Provably outside, on a valid day, at any hour.
+  const beforeWindow = (() => {
+    const dow = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+    const dayKey = iso => dow[new Date(AV.slotText(iso, rules).slice(0, 10) + 'T00:00:00Z').getUTCDay()];
+    const hhmm = iso => AV.slotText(iso, rules).slice(11, 16);
+    for (let k = 1; k <= 1440; k++) {
+      const iso = new Date(Date.parse(anchor) - k * 60000).toISOString();
+      const d = dayKey(iso);
+      const starts = rules.weekly.filter(r => String(r.day).slice(0, 3).toLowerCase() === d).map(r => String(r.from));
+      if (!starts.length) continue;
+      if (hhmm(iso) < starts.sort()[0]) return iso;
+    }
+    throw new Error('no before-window instant on a rule day within 24h of the anchor');
+  })();
+  console.log('NOTE before-window probe derived: ' + AV.slotText(beforeWindow, rules) + ' (anchor ' + AV.slotText(anchor, rules) + ')');
+  await expectRefusal('valid day, before the window', beforeWindow, DUR, ['outside_availability', 'off_grid']);
   await expectRefusal('off-grid minute', new Date(Date.parse(anchor) + 7 * 60000).toISOString(), DUR, ['off_grid', 'outside_availability']);
   await expectRefusal('non-zero seconds', new Date(Date.parse(anchor) + 30000).toISOString(), DUR, 'off_grid');
   await expectRefusal('visitor-chosen duration', anchor, DUR + 5, 'bad_duration');

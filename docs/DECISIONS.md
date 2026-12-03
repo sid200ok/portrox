@@ -424,3 +424,77 @@ New standing rule:
 - The commit-hook auto-fix was end-of-file-fixer adding a newline to
   .gitleaks-version, confirmed by od -c. Both the workflow (tr -d on read) and the
   gate (whitespace-stripping compare) are unaffected.
+
+## Addendum 2026-12-01 (an unversioned migration, and obsolete acceptance boxes)
+
+- D43 Incident: the live project reports 21 migration versions against 20 local
+  files. Version 20261201144317 has no local file, and its timestamp matches a
+  Studio bootstrap click. Simultaneously four auth_rls_initplan WARNs appeared on
+  sites and site_members, a past-slot booking began writing an orphan submission,
+  and paid_booking=true began yielding confirmed instead of pending. The working
+  hypothesis is that the unversioned migration re-created portrox_book from an
+  older body, undoing book_validate_first and the paid-flag branch. NOT asserted:
+  the remote statements and the live prosrc are being read first.
+- Both drift gates were fail-open. verify-supabase printed drift as a NOTE, and
+  verify-migrations audited local files against the legacy manifest only - it
+  never compared against the remote. The README claims supabase/migrations IS the
+  applied source of truth; a remote-only migration silently breaks that claim.
+- D44 Two acceptance boxes described the REMOTE backup workflow that the owner
+  directive removed: a key fingerprint in Studio and a matching password-manager
+  entry. Local-only backups need no key, so neither can be true. One was attested
+  falsely as a result. That is my error, not the operator's: I left obsolete
+  checks in the ledger and asked for an attestation against them. Both boxes are
+  replaced with the properties that actually hold now - a second copy on a
+  separate device, and a panel that states local-only - and unticked.
+
+## Addendum 2026-12-02 (D43's cause was wrong; the real defect is worse)
+
+- D45 WITHDRAWAL. D43 hypothesised that the unversioned migration re-created
+  portrox_book from an older body. It did not. Version 20261201144317 is named
+  20261118230000_studio_owner and its statements only alter public.sites: drop
+  owner_id not null, add studio_owner, create an index, add a comment. All
+  idempotent. No function was touched. I asserted a cause before reading it.
+- The duplicate version is bookkeeping, not damage: the /database/migrations
+  endpoint assigns its own timestamp instead of honouring the passed version -
+  behaviour already documented in applySqlSmart's comment. The same migration is
+  therefore recorded twice, once as 'studio_owner' and once with the full filename.
+- THE REAL DEFECT, proven: 20261126030000_book_validate_first IS recorded
+  server-side, yet the live portrox_book is the ORIGINAL body. One overload,
+  body_len 936, past_check_at 424 - the past-slot test sits AFTER the
+  portrox_submit call, and status is hardcoded 'confirmed'. So a refused booking
+  writes an orphan submission, and paid_booking is ignored. A migration recorded
+  as applied whose EFFECT is not live is a worse class than version drift:
+  verify-migrations compares version lists and nothing verifies persistence of
+  effect.
+- Prime suspect, NOT yet confirmed: Bootstrap re-applies portrox_init.sql, which
+  contains create or replace function portrox_book with the original body,
+  reverting later improvements. applySchema has no already-recorded guard, unlike
+  apply-migration.mjs which refuses a recorded version. Reading init first.
+- Confirmed UI defects: Details had NO dispatch branch at all, and the About page
+  listed the content editor, media library, inbox and intro wizard as unbuilt.
+  Both fixed. Publish fails because config-store.gh() and gitEnv() require a
+  stored PAT and ignore the adopted system gh session that every terminal release
+  uses - two different auth resolvers for one operation.
+- Contact canonical is now stjl093@gmail.com by owner decision, across the site
+  profile, README, SECURITY and AUTHOR. duck.com is retired.
+
+## Addendum 2026-12-02 (the enforcement was right; the probe assumed the clock)
+
+- D46 verify-availability subtracted exactly one hour from nextValidSlot and
+  assumed the result was outside the booking window. nextValidSlot snaps from
+  Date.now(), so the anchor is only the FIRST slot of a window at some wall-clock
+  times. At others it is mid-window, and anchor-1h is still inside and on-grid -
+  a legitimate acceptance the gate reported as a product failure.
+- Direct probe settled it: anchor Fri 15:00 IST accepted; 14:00 IST refused with
+  outside_availability. The live window logic is identical to the local
+  migration's. The product was never wrong here.
+- The probe now DERIVES the instant: step back one minute at a time until the
+  local time precedes the earliest rule start on a day that HAS a rule, and print
+  the chosen instant so the choice is auditable. Tenth instance of substituting an
+  assumption for a derivation; the recurring lesson is that a probe must construct
+  its precondition, not hope the clock provides it.
+- Ledger reconciliation is now name-aware and passes: 20261201144317 is a
+  duplicate of 20261118230000_studio_owner.sql, and 20261202050623 of
+  20261123220000_media_unique.sql. Both were created by the /database/migrations
+  endpoint assigning its own timestamp; the second was created by my own first
+  replay. The replay is now transactional and creates none.

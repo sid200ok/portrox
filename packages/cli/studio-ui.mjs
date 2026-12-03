@@ -937,8 +937,8 @@ function vAbout(){
   var arch=['Portrox Studio  (127.0.0.1, kernel-assigned port)','  |  session cookie + CSRF token + Host check','  |-- auth-store    scrypt credentials, recovery, lockout','  |-- config-store  Supabase + GitHub, mode 0600','  |-- render.mjs    Markdown + JSON -> static HTML/CSS','  |-- publish       orphan branch -> gh-pages -> Pages API','','Public portfolio  (GitHub Pages, HTTPS)','  |-- static HTML + CSS, zero CDN, zero runtime deps'].join(NL);
   var cli=['portrox start | stop | restart | status | logs','portrox build <site> | --all','portrox enable-autostart | disable-autostart','portrox doctor | help','','node packages/cli/auth-store.mjs status','node packages/cli/auth-store.mjs reset      # emergency local reset','','node scripts/verify-ui.mjs                  # emitted browser script','node scripts/verify-auth.mjs                # sandboxed auth regression','bash scripts/verify-all.sh                  # every gate in order'].join(NL);
   var sec=['Studio binds 127.0.0.1 only; the kernel assigns a free port each start','~/.portrox is 0700; auth.json, config.json and state.json are 0600','Every write needs a valid Host, a loopback Origin and the per-run CSRF token','Passwords and recovery answers are scrypt-hashed with per-item salts','Rotation status derives from the password, never from the username','Secret and service-role keys are rejected before reaching any bundle','Anonymous visitors have no direct table write; a rate-limited RPC is the only intake','Applied migrations are immutable and excluded from formatting hooks'];
-  var shipped=['Local Studio with session auth, lockout and recovery','Sliding / collapsing navigation, four routed pages','Supabase + GitHub configuration entered only in the UI','Static renderer: 6 routes, sitemap, 404, zero CDN','Multi-tenant Postgres schema with is_published-gated reads','One-click provision, push, Pages configuration, mark live','Secret scanning locally and in CI, with a positive control'];
-  var pending=['Next.js Studio modules (rich CRUD, media uploads, inbox)','Guided Q&A intro wizard alongside the Markdown editor','Paid-booking verification and automated email','Client portal and premium service access'];
+  var shipped=['Local Studio with session auth, lockout and recovery','Sliding / collapsing navigation, four routed pages','Supabase + GitHub configuration entered only in the UI','Static renderer: 6 routes, sitemap, 404, zero CDN','Multi-tenant Postgres schema with is_published-gated reads','One-click provision, push, Pages configuration, mark live','Secret scanning locally and in CI, with a positive control','Content editor with validate, format and fill-in-the-blank form mode','Media library with magic-byte checks, and inbox triage','Guided intro wizard with deterministic preview','Booking windows, intake ceilings and readable refusals, enforced in the database','Fail-closed local backups, restore-proven, never pushed to GitHub'];
+  var pending=['Paid-booking verification and automated email (the paid flag exists; verification does not)','Client portal and premium service access','Template library and AI-assisted authoring','Multi-format content files and video media'];
   return '<div class="grid g2">'
    +'<div class="card"><div class="brand" style="margin-bottom:16px"><div class="mark">P</div><div><h1 style="font-size:16px;margin:0">Portrox</h1><small>Portfolio Studio</small></div></div>'
    +'<p class="desc">A self-hostable, multi-tenant portfolio engine. A private local Studio renders fully static sites and publishes them to GitHub Pages.</p>'
@@ -982,6 +982,10 @@ function bind(){
 
 /* ---------- actions ---------- */
 function act(a,id,btn){
+  if(a==='detail'){
+    S.sub='supabase';
+    if(location.hash==='#/settings')render();else location.hash='#/settings';
+    toast('Site database and project binding for '+id,'info');return}
   if(a==='ctvalidate'||a==='ctformat'||a==='ctform'||a==='ctjson'){
     S.ct=S.ct||{};var t=$('ct-text');if(t)S.ct.text=t.value;S.ct.check='';S.ct.checkBad=false;
     if(a==='ctform'){S.ct.form=!S.ct.form;render();return}

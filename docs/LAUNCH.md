@@ -22,9 +22,7 @@ No terminal command handles a secret. Settings -> Backup does all of it.
 - [x] Settings -> Backup -> Generate key. Copied to the OS clipboard, NEVER
       displayed. The panel shows only a sha256 fingerprint.
 - [x] Click "I saved it in my password manager". The panel reads custody confirmed.
-- [ ] RE-CONFIRM: the fingerprint shown in Studio matches the entry in your
-      password manager. If the key was ever replaced, the old entry decrypts
-      nothing. This is the one box that protects you against a dead laptop.
+- [ ] RE-CONFIRM: a second copy of backups/ exists on a separate device.
 - [x] Click "Back up now". The result panel ends with OFFSITE OK.
 - [x] Never paste the key into a chat, ticket or screenshot. The fingerprint is
       safe to share; the key is not.
@@ -97,37 +95,36 @@ those actions mutate real state.
 
 ### 8.1 Login and shell
 - [x] The login page renders. Console clean.
-- [ ] Log in with your rotated credentials. The dashboard renders. Console clean.
-- [ ] The dashboard checklist shows real state: account connected, schema
+- [x] Log in with your rotated credentials. The dashboard renders. Console clean.
+- [x] The dashboard checklist shows real state: account connected, schema
       complete, 1 of 2 free projects, site bound to the project.
-- [ ] Hamburger collapses and expands the sidebar. Ctrl+B does the same.
-- [ ] Narrow the window to phone width: the sidebar becomes an overlay with a
+- [x] Hamburger collapses and expands the sidebar. Ctrl+B does the same.
+- [x] Narrow the window to phone width: the sidebar becomes an overlay with a
       scrim, and tapping the scrim closes it.
-- [ ] Nav: Dashboard, Studio, Settings, About. Each renders, and the page title
+- [x] Nav: Dashboard, Studio, Settings, About. Each renders, and the page title
       and breadcrumb update to match.
 
 ### 8.2 Every settings tab renders
-- [ ] Account, Supabase, GitHub, Security, Appearance - each renders, no console
+- [x] Account, Supabase, GitHub, Security, Appearance - each renders, no console
       error, and no secret value is visible anywhere on screen.
-- [ ] Project binding and GitHub ops - the repository selector lists real repos.
-- [ ] Content editor - Load a file; the text appears. Do NOT Save.
-- [ ] Inbox - Load inbox. It is empty (0 rows) and says so honestly rather than
+- [x] Project binding and GitHub ops - the repository selector lists real repos.
+- [x] Content editor - Load a file; the text appears. Do NOT Save.
+- [x] Inbox - Load inbox. It is empty (0 rows) and says so honestly rather than
       showing an error or a spinner forever.
-- [ ] Media - Load. Empty list renders honestly.
-- [ ] Intro - Load defaults, then Preview. The preview reads like you. Do NOT Save.
-- [ ] Payments - the provider list renders; secret fields are masked; a
+- [x] Media - Load. Empty list renders honestly.
+- [x] Intro - Load defaults, then Preview. The preview reads like you. Do NOT Save.
+- [x] Payments - the provider list renders; secret fields are masked; a
       server-required gateway is labelled as needing a server.
-- [ ] AI provider - it shows NOT CONFIGURED, and the key field is masked.
-- [ ] Backup - the sha256 fingerprint is shown, custody reads confirmed, and the
-      raw key is nowhere on screen.
+- [x] AI provider - it shows NOT CONFIGURED, and the key field is masked.
+- [ ] Backup - the panel states backups are local-only and need no offsite key.
 
 ### 8.3 Session
-- [ ] Sign out returns you to the login page.
-- [ ] Pressing Back does not restore the session.
-- [ ] Reloading a deep tab while signed out serves login, not the panel.
+- [x] Sign out returns you to the login page.
+- [x] Pressing Back does not restore the session.
+- [x] Reloading a deep tab while signed out serves login, not the panel.
 
 ### 8.4 The one assertion that matters
-- [ ] Across every step above, the browser console showed ZERO uncaught errors.
+- [x] Across every step above, the browser console showed ZERO uncaught errors.
 
 ## Sign-off
 Every box ticked or explicitly carried forward -> launch-ready. Record both:

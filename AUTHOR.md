@@ -10,7 +10,7 @@ Bihar, India · Available for global remote roles · Full-time up to 40 hrs/week
 
 [![GitHub](https://img.shields.io/badge/GitHub-sid200ok-181717?logo=github)](https://github.com/sid200ok)
 [![LinkedIn](https://img.shields.io/badge/LinkedIn-sid200ok-0A66C2?logo=linkedin)](https://www.linkedin.com/in/sid200ok/)
-[![Email](https://img.shields.io/badge/email-sid200ok%40duck.com-D14836?logo=gmail&logoColor=white)](mailto:sid200ok@duck.com)
+[![Email](https://img.shields.io/badge/email-stjl093%40gmail.com-D14836?logo=gmail&logoColor=white)](mailto:stjl093@gmail.com)
 [![Portfolio](https://img.shields.io/badge/portfolio-sid200ok.github.io-22d3ee)](https://sid200ok.github.io)
 [![Sponsor](https://img.shields.io/badge/sponsor-%E2%9D%A4-ea4aaa?logo=githubsponsors)](https://github.com/sponsors/sid200ok)
 
@@ -129,7 +129,7 @@ All certificates are linked and verifiable on [LinkedIn](https://www.linkedin.co
 
 ### Contact
 
-- **Email** — [sid200ok@duck.com](mailto:sid200ok@duck.com)
+- **Email** — [stjl093@gmail.com](mailto:stjl093@gmail.com)
 - **GitHub** — [github.com/sid200ok](https://github.com/sid200ok)
 - **LinkedIn** — [linkedin.com/in/sid200ok](https://www.linkedin.com/in/sid200ok/)
 - **Portfolio** — [sid200ok.github.io](https://sid200ok.github.io) (contact form and booking are rate-limited)

@@ -261,7 +261,7 @@ inbox UI, guided intro wizard, paid-booking verification, client portal.
 **Siddhant Kumar** — Full-Stack Developer, VoIP & Telephony Engineer, AI Developer.
 Bihar, India. Open to global remote roles, up to 40 hrs/week.
 
-[Full background, experience, projects and certifications](AUTHOR.md) · [Portfolio](https://sid200ok.github.io) · [LinkedIn](https://www.linkedin.com/in/sid200ok/) · [Email](mailto:sid200ok@duck.com)
+[Full background, experience, projects and certifications](AUTHOR.md) · [Portfolio](https://sid200ok.github.io) · [LinkedIn](https://www.linkedin.com/in/sid200ok/) · [Email](mailto:stjl093@gmail.com)
 
 ---
 

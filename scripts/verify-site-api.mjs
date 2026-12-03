@@ -105,7 +105,9 @@ const UI_CHECKS = [
   ['save guarded in form mode', "if(!te){toast('Apply the form to text first"],
   ['dotted keys refused', "if(String(k).indexOf('.')>=0) return false;"],
   ['empty number refused', "Number field is empty at"],
-  ['boolean strictly validated', 'must be exactly true or false']
+  ['boolean strictly validated', 'must be exactly true or false'],
+  ['details handler exists', "a==='detail'"],
+  ['about list is truthful', 'fill-in-the-blank form mode']
 ];
 for (const pair of UI_CHECKS) {
   ui.includes(pair[1]) ? ok(pair[0]) : fail('MISSING ' + pair[0] + ' (' + pair[1] + ')');

@@ -2,7 +2,7 @@
  * Contact consistency across every site profile and EVERY markdown document.
  *
  * WHY: the portfolio advertised stjl093@gmail.com while README and SECURITY.md
- * advertised sid200ok@duck.com, so a visitor and a security researcher would
+ * advertised stjl093@gmail.com, so a visitor and a security researcher would
  * email different addresses and disclosure reports could go unmonitored. The
  * resume also carried two LinkedIn slugs.
  *
@@ -22,7 +22,7 @@ import { join } from 'node:path';
 
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i > 0 && process.argv[i + 1] && !process.argv[i + 1].startsWith('--') ? process.argv[i + 1] : d; };
 const FIX = process.argv.includes('--fix');
-const EMAIL = arg('email', 'sid200ok@duck.com');
+const EMAIL = arg('email', 'stjl093@gmail.com');
 const LINKEDIN = arg('linkedin', 'sid200ok');
 const GITHUB = arg('github', 'sid200ok');
 const LI_URL = 'https://www.linkedin.com/in/' + LINKEDIN + '/';
