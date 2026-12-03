@@ -15,6 +15,7 @@
  */
 import { readFileSync, writeFileSync, mkdirSync, chmodSync, existsSync, renameSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
 import { BOOTSTRAP_FILES } from './supabase-mgmt.mjs';
@@ -295,13 +296,28 @@ export async function setGithub({ token }) {
   saveConfig(c);
   return maskedConfig();
 }
+// The terminal publishes through resolveGitAuth, which accepts the adopted
+// system gh session. These guards demanded a STORED PAT instead, so the Studio's
+// Publish button failed while every terminal release succeeded - two auth
+// resolvers for one operation. Fall back to the same system session.
+// The token goes into a header or env only: never logged, never returned.
+// NOTE: a system session carries the scopes gh was granted; a PAT with extra
+// scopes is still honoured first when one is stored.
+function ghToken() {
+  const c = loadConfig();
+  if (c.github.token) return c.github.token;
+  const r = spawnSync('gh', ['auth', 'token'], { encoding: 'utf8', timeout: 15000 });
+  const t = String(r.stdout || '').trim();
+  if (r.status === 0 && t) return t;
+  throw new Error('Configure GitHub token in Settings first.');
+}
 export async function gh(path, opts = {}) {
   const c = loadConfig();
-  if (!c.github.token) throw new Error('Configure GitHub token in Settings first.');
+  const ght = ghToken();
   const r = await fetch(GH_API + path, {
     method: opts.method || 'GET',
     headers: {
-      Authorization: 'Bearer ' + c.github.token, Accept: 'application/vnd.github+json',
+      Authorization: 'Bearer ' + ght, Accept: 'application/vnd.github+json',
       'X-GitHub-Api-Version': GH_VER, 'User-Agent': 'portrox',
       ...(opts.body === undefined ? {} : { 'Content-Type': 'application/json' })
     },
@@ -313,9 +329,9 @@ export async function gh(path, opts = {}) {
 }
 export function gitEnv() {
   const c = loadConfig();
-  if (!c.github.token) throw new Error('Configure GitHub token in Settings first.');
+  const ght = ghToken();
   return {
-    ...process.env, GH_TOKEN: c.github.token, GIT_TERMINAL_PROMPT: '0', GIT_ASKPASS: '/bin/true',
+    ...process.env, GH_TOKEN: ght, GIT_TERMINAL_PROMPT: '0', GIT_ASKPASS: '/bin/true',
     GIT_CONFIG_COUNT: '2',
     GIT_CONFIG_KEY_0: 'credential.helper', GIT_CONFIG_VALUE_0: '',
     GIT_CONFIG_KEY_1: 'credential.helper',
