@@ -250,11 +250,19 @@ async function cmdBuild(which) {
     const { cfg, ref } = applyUiConfig(t);
     // Forms predicate is PROJECT readiness, not account-token presence.
     if (cfg.supabase.url === '') warn(t + ': no publishable key for project ' + (ref || '(unbound)') + ' — forms rendered DISABLED');
+    // The share card is an INPUT to the artifact, not a post-step. renderSite
+    // copies assets/ into dist/, so generating it AFTER the render shipped the
+    // PREVIOUS card and left the source tree newer than dist/ - a STALE artifact.
+    // Generate first, then render, then normalise.
+    const og = spawnSync(process.execPath, [join(REPO, 'scripts', 'make-og.mjs'), '--site', t], { cwd: REPO, encoding: 'utf8' });
+    if (og.status === 0) ok('share card refreshed for ' + t);
+    else warn('share card NOT refreshed for ' + t + ': ' + String(og.stderr || og.stdout || '').split('\n')[0].slice(0, 160));
     const r = await renderSite(join(sitesDir, t), join(REPO, 'dist', t));
     const { normalizeDir } = await import(join(REPO, 'packages/core/html-normalize.mjs'));
     const nz = normalizeDir(join(REPO, 'dist', t));
     for (const d of nz.details) say('  ' + C.d + 'normalized ' + d + C.x);
     ok('built ' + t + ' -> dist/' + t + ' (' + r.pages + ' pages, ' + r.bytes + ' bytes, project=' + (ref || 'none') + ', forms=' + (cfg.supabase.url ? 'on' : 'off') + ')');
+
   }
 }
 

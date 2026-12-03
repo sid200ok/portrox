@@ -57,7 +57,12 @@ echo "== derived artifacts =="
 # belongs to the build. make-og is deterministic, and the freshness gate still
 # proves the shipped bytes match the current profile - guaranteed by
 # construction now, not by inspection.
-node scripts/make-og.mjs || die "share card generation failed"
+# Every site, explicitly. make-og's bare default is a single hardcoded id, which
+# is wrong for a multi-tenant engine: a second site would ship no card at all.
+for d in sites/*/; do
+  sid="$(basename "$d")"
+  node scripts/make-og.mjs --site "$sid" || die "share card generation failed for $sid"
+done
 
 echo "== normalise (before anything irreversible) =="
 if command -v pre-commit >/dev/null 2>&1; then

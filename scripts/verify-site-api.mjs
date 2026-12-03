@@ -131,5 +131,19 @@ note('Publish sets is_published=true, so it REOPENS intake by design.');
 note('Edit sets S.ct.pending and bind() syncs ct-site once, so the right site is');
 note('selected even with several sites. Publish confirms when intake is paused.');
 note('UNVERIFIED: whether the pill refreshes after Publish. That is a section 8 check.');
+console.log('\n-- the cli build refreshes the card, and BEFORE it renders --');
+// This assertion belongs against portrox.mjs. It was previously appended to
+// UI_CHECKS, which reads studio-ui.mjs, so it looked for the string in the wrong
+// file and failed. A checklist must name the file that holds the property.
+const cli = readFileSync('packages/cli/portrox.mjs');
+cli.includes('share card refreshed for')
+  ? ok('cmdBuild refreshes the share card')
+  : fail('cmdBuild does not refresh the share card');
+const iOg = cli.indexOf("'make-og.mjs'");
+const iRender = cli.indexOf('await renderSite(');
+iOg >= 0 && iRender >= 0 && iOg < iRender
+  ? ok('the card is generated BEFORE renderSite, so dist ships the fresh card')
+  : fail('the card is generated AFTER renderSite - dist ships the PREVIOUS card');
+
 console.log(bad === 0 ? '\nSITE API OK' : '\nSITE API BAD=' + bad);
 process.exit(bad === 0 ? 0 : 1);
