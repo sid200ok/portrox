@@ -82,6 +82,46 @@ if (file.endsWith('.json')) {
     ? (raw.match(/<style[^>]*>([\s\S]*?)<\/style>/gi) || []).map(s => s.replace(/<\/?style[^>]*>/gi, '')).join('\n')
       + ' ' + (raw.match(/style="([^"]*)"/gi) || []).join(' ')
     : raw;
+  // A tokenised stylesheet declares its palette as CUSTOM PROPERTIES. Reading
+  // those is higher-signal than counting occurrences, and it is the ONLY source
+  // in a sheet whose declarations are all var(--...). The first version of this
+  // tool could not read the project's own stylesheet for exactly that reason.
+  const NAMED = {
+    bg: ['bg', 'background', 'base', 'canvas', 'body-bg'],
+    panel: ['panel', 'surface', 'card', 'elevated', 'surface-1'],
+    line: ['line', 'border', 'stroke', 'divider'],
+    fg: ['fg', 'text', 'foreground', 'ink', 'body-color'],
+    dim: ['dim', 'muted', 'subtle', 'text-muted', 'secondary'],
+    acc: ['acc', 'accent', 'primary', 'brand', 'link'],
+    ok: ['ok', 'success', 'positive'],
+    bad: ['bad', 'danger', 'error', 'negative'],
+    onAcc: ['on-acc', 'on-accent', 'on-primary', 'accent-contrast']
+  };
+  const decl = new Map();
+  for (const m of css.matchAll(/--([a-zA-Z0-9-]+)\s*:\s*([^;{}]+)/g)) {
+    const c = parseColour(m[2]); if (c) decl.set(m[1].toLowerCase(), c);
+  }
+  const named = {};
+  for (const [role, keys] of Object.entries(NAMED)) {
+    for (const k of keys) if (decl.has(k)) { named[role] = decl.get(k); break; }
+  }
+  if (named.bg && named.fg) {
+    const bg = named.bg, fg = named.fg;
+    const panel = named.panel || mix(bg, fg, 0.06);
+    const dim = named.dim || mix(fg, bg, 0.35);
+    const line = named.line || mix(bg, fg, 0.18);
+    const acc = named.acc || fg;
+    const onAcc = named.onAcc || (T.contrast('#ffffff', acc) >= T.contrast('#000000', acc) ? '#ffffff' : '#000000');
+    proposal = { id: ID || 'imported', label: 'Imported from ' + file.split('/').pop(), version: 1,
+      tokens: { bg, panel, line, fg, dim, acc, ok: named.ok || '#4ade80', bad: named.bad || '#f87171', onAcc } };
+    console.log('== evidence: custom properties ==');
+    console.log('declared tokens found: ' + [...decl.keys()].join(', '));
+    for (const r of Object.keys(proposal.tokens)) {
+      console.log('  ' + r.padEnd(6) + ' ' + proposal.tokens[r] + (named[r] ? '  (declared)' : '  (derived)'));
+    }
+    if (!named.acc) console.log('NOTE no accent declared in the source; derived from foreground. Set --accent or edit the template.');
+  }
+  if (!proposal) {
   const buckets = { bg: new Map(), text: new Map(), line: new Map(), all: new Map() };
   const bump = (m, c) => m.set(c, (m.get(c) || 0) + 1);
   for (const m of css.matchAll(/([a-zA-Z-]+)\s*:\s*([^;{}"<>]+)/g)) {
@@ -114,6 +154,8 @@ if (file.endsWith('.json')) {
   console.log('text       : ' + (texts.join(', ') || '(none)'));
   console.log('borders    : ' + (lines.join(', ') || '(none)'));
   console.log('accent     : ' + acc + '  (most saturated colour not already a surface or text)');
+  if (acc === fg) console.log('NOTE no distinct accent in the source; derived from foreground.');
+  }
 }
 
 /* ---------- audit, and optional minimal repair ---------- */

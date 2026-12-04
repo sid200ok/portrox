@@ -13,6 +13,7 @@
  */
 import { readFileSync, existsSync, readdirSync, writeFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
 import * as T from '../packages/core/templates.mjs';
 
 let bad = 0;
@@ -90,6 +91,23 @@ const probe = join(T.TEMPLATE_DIR, 'zz-probe.json');
 writeFileSync(probe, '{ not json');
 T.listTemplates().some(t => t.id === 'zz-probe') ? fail('a malformed file was loaded') : ok('malformed file skipped');
 rmSync(probe);
+
+console.log('\n-- the importer reads a tokenised stylesheet, and the route is guarded --');
+// The importer shipped broken because the release chain never exercised it.
+// A tool that ships must be exercised by the gate that guards its release.
+const imp = spawnSync(process.execPath, ['scripts/template-import.mjs', 'packages/core/portrox.css'], { encoding: 'utf8' });
+imp.status === 0 ? ok('the importer reads the project stylesheet') : fail('the importer cannot read a tokenised stylesheet: ' + String(imp.stdout || imp.stderr).split('\n')[0]);
+/#020617/.test(String(imp.stdout)) && /#e2e8f0/.test(String(imp.stdout))
+  ? ok('it recovers the declared bg and fg')
+  : fail('it did not recover the declared palette');
+
+const dm = readFileSync('packages/cli/studio-daemon.mjs', 'utf8');
+const iGuard = dm.indexOf("if (!sess) return json(401, { error: 'authentication required' });");
+const iRoute = dm.indexOf("u.pathname === '/api/templates'");
+iRoute >= 0 ? ok('GET /api/templates exists') : fail('GET /api/templates is missing');
+iGuard >= 0 && iRoute > iGuard
+  ? ok('the templates route sits AFTER the session guard')
+  : fail('the templates route is not inside the session-guarded block');
 
 note('identity and contrast are measured on the RESOLVED set, with live overrides present.');
 note('a template is data: no raw CSS, no external origin, no runtime dependency.');

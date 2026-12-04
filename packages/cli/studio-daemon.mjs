@@ -556,6 +556,22 @@ const server = createServer(async (req, res) => {
 
     if (req.method === 'GET') {
       if (!sess) return json(401, { error: 'authentication required' });
+      // AFTER the session guard, never beside /api/health which is public.
+      if (u.pathname === '/api/templates') {
+        try {
+          const TPL = await import('../core/templates.mjs');
+          TPL.ensureSeeds();
+          const sites = {};
+          for (const id of listSites()) {
+            try {
+              const cfg = JSON.parse(readFileSync(join(REPO, 'sites', id, 'site.json'), 'utf8'));
+              const r = TPL.resolveTokens(cfg);
+              sites[id] = { template: r.template, chosen: Boolean(cfg.theme && cfg.theme.template), tokens: r.tokens, superseded: r.superseded || [] };
+            } catch (e) { sites[id] = { error: redact(e.message) }; }
+          }
+          return json(200, { catalogue: TPL.catalogue(), sites });
+        } catch (e) { return json(400, { error: redact(e.message) }); }
+      }
       if (u.pathname === '/api/config') return json(200, maskedConfig());
       if (u.pathname === '/api/checkout/options') return json(200, { options: CO.publicOptions(), statuses: CO.STATUSES });
       if (u.pathname === '/api/pay') return json(200, { catalogue: PAY.catalogue(), state: PAY.list() });
