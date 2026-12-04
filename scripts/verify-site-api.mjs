@@ -107,7 +107,12 @@ const UI_CHECKS = [
   ['empty number refused', "Number field is empty at"],
   ['boolean strictly validated', 'must be exactly true or false'],
   ['details handler exists', "a==='detail'"],
-  ['about list is truthful', 'fill-in-the-blank form mode']
+  ['about list is truthful', 'fill-in-the-blank form mode'],
+  ['templates tab registered', "['templates','palette','Templates']"],
+  ['templates panel', "S.sub==='templates'"],
+  ['templates load action', "a==='tplload'"],
+  ['templates apply action', 'tplapply'],
+  ['apply uses the guarded content write', "api('/api/content/write',{site:sid,file:'site.json'"]
 ];
 for (const pair of UI_CHECKS) {
   ui.includes(pair[1]) ? ok(pair[0]) : fail('MISSING ' + pair[0] + ' (' + pair[1] + ')');

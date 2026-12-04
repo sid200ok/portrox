@@ -17,7 +17,8 @@
  */
 import { readFileSync, writeFileSync, mkdtempSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { tmpdir } from 'node:os';
+import { homedir } from 'node:os';
+import { mkdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import * as T from '../packages/core/templates.mjs';
 
@@ -70,14 +71,25 @@ const html = '<!doctype html><html lang="en"><head><meta charset="utf-8">'
   + '<p style="margin:0;opacity:.7">Rendered with the shipped stylesheet. ' + cat.length + ' palettes, each with its measured contrast.</p>'
   + '</div><div class="sheet">' + cards + '</div></body></html>';
 
-const dir = mkdtempSync(join(tmpdir(), 'px-preview-'));
+// os.tmpdir() honours TMPDIR, which another project's environment may point
+// inside ITS working tree. A preview must land somewhere Portrox owns.
+const base = join(homedir(), '.portrox', 'previews');
+mkdirSync(base, { recursive: true, mode: 0o700 });
+const dir = mkdtempSync(join(base, 'sheet-'));
 const out = join(dir, 'templates.html');
 writeFileSync(out, html);
 console.log('wrote ' + out);
 console.log(cat.length + ' templates, real stylesheet, nothing written into the repo');
 if (OPEN) {
   const wsl = existsSync('/proc/version') && /microsoft/i.test(readFileSync('/proc/version', 'utf8'));
-  const r = wsl ? spawnSync('cmd.exe', ['/c', 'start', '', out], { encoding: 'utf8' })
+  // cmd.exe cannot open a POSIX path. Convert it, or the browser never opens
+  // and the whole feature is invisible.
+  let target = out;
+  if (wsl) {
+    const w = spawnSync('wslpath', ['-w', out], { encoding: 'utf8' });
+    if (w.status === 0 && String(w.stdout).trim()) target = String(w.stdout).trim();
+  }
+  const r = wsl ? spawnSync('cmd.exe', ['/c', 'start', '', target], { encoding: 'utf8' })
                 : spawnSync('xdg-open', [out], { encoding: 'utf8' });
   console.log(r.status === 0 ? 'opened in your browser' : 'open that file yourself');
 }

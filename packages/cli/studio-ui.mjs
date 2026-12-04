@@ -513,8 +513,35 @@ function vStudio(){
 /* ---------- Settings ---------- */
 function vSettings(){
   var c=S.cfg||{},sb=c.supabase||{},gh=c.github||{};
-  var tabs=[['account','key','Supabase account'],['supabase','db','Site database'],['github','git','GitHub'],['ghops','git','GitHub ops'],['content','db','Content'],['inbox','key','Inbox'],['media','palette','Media'],['intro','edit','Intro'],['backup','lock','Backup'],['ai','grid','AI'],['pay','key','Payments'],['security','lock','Security'],['appearance','palette','Appearance']];
+  var tabs=[['account','key','Supabase account'],['supabase','db','Site database'],['github','git','GitHub'],['ghops','git','GitHub ops'],['content','db','Content'],['inbox','key','Inbox'],['media','palette','Media'],['intro','edit','Intro'],['backup','lock','Backup'],['ai','grid','AI'],['pay','key','Payments'],['security','lock','Security'],['appearance','palette','Appearance'],['templates','palette','Templates']];
   var body='';
+  if(S.sub==='templates'){
+    var T=S.tpl||{};
+    var sids=Object.keys(T.sites||{});
+    var cur=T.site||sids[0]||'';
+    var st=(T.sites||{})[cur]||{};
+    var cards=(T.catalogue||[]).map(function(c){
+      var sw=Object.keys(c.tokens).map(function(k){
+        return '<span title="'+h(k+' '+c.tokens[k])+'" style="display:inline-block;width:20px;height:20px;border-radius:5px;background:'+h(c.tokens[k])+';border:1px solid var(--line);margin-right:3px"></span>';
+      }).join('');
+      var txt=(c.audit||[]).filter(function(r){return r.min>=4.5});
+      var worst=txt.length?txt.reduce(function(m,r){return r.ratio<m.ratio?r:m},txt[0]):{ratio:'?',pair:'?'};
+      var on=st.template===c.id;
+      return '<div class="card" style="margin-top:12px"><header><h3>'+h(c.label)+'</h3>'
+        +(on?'<span class="pill ok">applied</span>':'<button class="btn sm pri" data-act="tplapply" data-id="'+h(c.id)+'">Apply</button>')+'</header>'
+        +'<div style="margin:6px 0">'+sw+'</div>'
+        +'<p class="note">'+h(c.id)+(c.light?' · light':' · dark')+' · worst text contrast '+h(String(worst.ratio))+' ('+h(worst.pair)+')</p></div>';
+    }).join('');
+    body='<div class="card"><header><h3>Templates</h3><span class="pill">'+((T.catalogue||[]).length)+'</span></header>'
+      +'<p class="desc">A template is a validated token set. Applying writes theme.template through the same guarded content write the editor uses, then rebuilds. Contrast is measured before anything is saved.</p>'
+      +'<div class="row wrap"><div class="field"><label>Site</label><select class="inp" id="tpl-site">'
+      +sids.map(function(x){return '<option value="'+h(x)+'"'+(x===cur?' selected':'')+'>'+h(x)+'</option>'}).join('')
+      +'</select></div><button class="btn" data-act="tplload">Load templates</button></div>'
+      +(T.err?'<div class="alert err" style="margin-top:10px">'+h(T.err)+'</div>':'')
+      +(st.superseded&&st.superseded.length?'<p class="note">legacy colour fields superseded: '+h(st.superseded.join(', '))+'</p>':'')
+      +(T.catalogue?cards:'<p class="note" style="margin-top:10px">Nothing loaded yet. Press Load templates.</p>')
+      +'</div>';
+  }
   if(S.sub==='account'){
     var ac=(sb.account||{}),pjs=sb.projects||[],orgs=ac.orgs||[];
     body='<div class="card"><header><h3>Supabase account</h3>'+(ac.configured?'<span class="pill ok"><span class="dot"></span>Connected</span>':'<span class="pill mute">Not connected</span>')+'</header>'
@@ -982,6 +1009,27 @@ function bind(){
 
 /* ---------- actions ---------- */
 function act(a,id,btn){
+  if(a==='tplload'||a==='tplapply'){
+    S.tpl=S.tpl||{};var sel=$('tpl-site');if(sel)S.tpl.site=sel.value;S.tpl.err='';
+    if(a==='tplload'){
+      return api('/api/templates').then(function(j){S.tpl.catalogue=j.catalogue;S.tpl.sites=j.sites;render()})
+        .catch(function(x){S.tpl.err=x.message;render()});
+    }
+    var sid=S.tpl.site||Object.keys(S.tpl.sites||{})[0];
+    if(!sid){toast('Load templates first','err');return}
+    if(!confirm('Apply template '+id+' to '+sid+'? This rebuilds the site.'))return;
+    logline('applying template '+id+' …');
+    return api('/api/content/'+encodeURIComponent(sid)+'/site.json').then(function(j){
+      var cfg=JSON.parse(j.text);
+      cfg.theme=Object.assign({},cfg.theme||{},{template:id});
+      return api('/api/content/write',{site:sid,file:'site.json',text:JSON.stringify(cfg,null,2)+String.fromCharCode(10)});
+    }).then(function(){
+      return api('/api/sites/'+encodeURIComponent(sid)+'/build',{});
+    }).then(function(){
+      toast('Applied '+id,'ok');logline('applied template '+id,'ok');
+      return api('/api/templates').then(function(j){S.tpl.catalogue=j.catalogue;S.tpl.sites=j.sites;render()});
+    }).catch(function(x){S.tpl.err=x.message;logline('template apply FAILED: '+x.message,'err');render()});
+  }
   if(a==='detail'){
     S.sub='supabase';
     if(location.hash==='#/settings')render();else location.hash='#/settings';

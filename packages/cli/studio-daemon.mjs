@@ -569,7 +569,11 @@ const server = createServer(async (req, res) => {
               sites[id] = { template: r.template, chosen: Boolean(cfg.theme && cfg.theme.template), tokens: r.tokens, superseded: r.superseded || [] };
             } catch (e) { sites[id] = { error: redact(e.message) }; }
           }
-          return json(200, { catalogue: TPL.catalogue(), sites });
+          const catalogue = TPL.catalogue().map(function (c) {
+            const t = TPL.readTemplate(c.id);
+            return { id: c.id, label: c.label, default: c.default, light: c.light, tokens: t.tokens, audit: TPL.auditContrast(t.tokens) };
+          });
+          return json(200, { catalogue: catalogue, sites });
         } catch (e) { return json(400, { error: redact(e.message) }); }
       }
       if (u.pathname === '/api/config') return json(200, maskedConfig());
