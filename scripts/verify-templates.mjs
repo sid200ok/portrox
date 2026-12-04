@@ -1,0 +1,81 @@
+/**
+ * A template must render AS ITSELF. Identity, not just readability.
+ *
+ *   node scripts/verify-templates.mjs
+ *
+ * WHY: the resolver kept legacy theme.bg/panel/accent whenever the merge passed
+ * contrast. Dark-on-dark passes, so choosing "Slate Amber" rendered midnight's
+ * navy and cyan. Every contrast check passed and the label lied. Nothing asserted
+ * that tokensFor({template:id}) equals that template's own tokens.
+ *
+ * This gate asserts identity for EVERY template, with the live site's legacy
+ * overrides present - the exact condition that hid the bug.
+ */
+import { readFileSync, existsSync, readdirSync, writeFileSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import * as T from '../packages/core/templates.mjs';
+
+let bad = 0;
+const ok = m => console.log('OK   ' + m);
+const fail = m => { bad++; console.log('FAIL ' + m); };
+const note = m => console.log('NOTE ' + m);
+
+T.ensureSeeds();
+const cat = T.catalogue();
+cat.length >= 4 ? ok(cat.length + ' templates: ' + cat.map(c => c.id).join(', ')) : fail('expected at least 4 seeded templates');
+
+// The live site's own theme, including its legacy colour fields.
+let live = {};
+try {
+  for (const id of readdirSync('sites')) {
+    const p = join('sites', id, 'site.json');
+    if (existsSync(p)) { live = JSON.parse(readFileSync(p, 'utf8')).theme || {}; break; }
+  }
+} catch {}
+console.log('live legacy theme fields: ' + (Object.keys(live).join(', ') || '(none)'));
+
+console.log('\n-- identity: every template renders as itself, overrides present --');
+const VARS = { bg: 'bg', panel: 'panel', line: 'line', fg: 'fg', dim: 'dim', acc: 'acc', ok: 'ok', bad: 'bad', onAcc: 'on-acc' };
+for (const c of cat) {
+  const want = T.readTemplate(c.id).tokens;
+  const got = T.tokensFor({ theme: { ...live, template: c.id } });
+  const wrong = Object.entries(VARS).filter(([k, v]) => got[v] !== want[k]).map(([k, v]) => k + ' ' + got[v] + ' != ' + want[k]);
+  wrong.length ? fail(c.id + ' does NOT render as itself: ' + wrong.join(', '))
+               : ok(c.id + ' renders exactly its own tokens');
+  const fails = T.resolvedAudit({ theme: { ...live, template: c.id } }).filter(r => !r.ok);
+  fails.length ? fail(c.id + ' resolved contrast fails: ' + JSON.stringify(fails)) : ok(c.id + ' resolved contrast passes');
+}
+
+console.log('\n-- no template chosen: legacy behaviour preserved --');
+const legacy = T.resolveTokens({ theme: live });
+legacy.template === 'midnight' ? ok('falls back to midnight') : fail('default is not midnight');
+ok('applied legacy fields: ' + (legacy.applied.join(', ') || '(none)'));
+
+console.log('\n-- refusals --');
+const base = T.readTemplate('midnight');
+const clone = o => JSON.parse(JSON.stringify(o));
+const refuses = (label, mut) => {
+  const o = clone(base); o.id = 'probe-tpl'; mut(o);
+  try { T.validateTemplate(o); fail(label + ' was ACCEPTED'); }
+  catch { ok(label + ' refused'); }
+};
+refuses('a non-hex token', o => { o.tokens.bg = 'red'; });
+refuses('an unknown token', o => { o.tokens.shadow = '#000000'; });
+refuses('a raw css field', o => { o.css = 'body{}'; });
+refuses('an unreadable palette', o => { o.tokens.fg = o.tokens.bg; });
+refuses('a traversal id', o => { o.id = '../escape'; });
+try { T.deleteTemplate('midnight', 'midnight'); fail('the default template was deletable'); }
+catch { ok('the default template cannot be deleted'); }
+try { T.deleteTemplate('slate', 'wrong'); fail('delete without matching confirm accepted'); }
+catch { ok('delete requires confirm === id'); }
+
+console.log('\n-- a malformed file is skipped, never applied --');
+const probe = join(T.TEMPLATE_DIR, 'zz-probe.json');
+writeFileSync(probe, '{ not json');
+T.listTemplates().some(t => t.id === 'zz-probe') ? fail('a malformed file was loaded') : ok('malformed file skipped');
+rmSync(probe);
+
+note('identity and contrast are measured on the RESOLVED set, with live overrides present.');
+note('a template is data: no raw CSS, no external origin, no runtime dependency.');
+console.log(bad === 0 ? '\nTEMPLATES OK' : '\nTEMPLATES BAD=' + bad);
+process.exit(bad === 0 ? 0 : 1);

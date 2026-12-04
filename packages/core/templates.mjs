@@ -124,10 +124,18 @@ export function resolveTokens(cfg) {
   for (const [field, key] of Object.entries(OVERRIDE_MAP)) {
     if (HEX.test(String(th[field] || '')) && th[field] !== base[key]) { merged[key] = th[field]; applied.push(field); }
   }
-  if (!applied.length) return { template: chosen || DEFAULT_ID, tokens: toVars(base), applied: [], dropped: [], audit: auditContrast(base) };
-  if (passes(merged)) return { template: chosen || DEFAULT_ID, tokens: toVars(merged), applied, dropped: [], audit: auditContrast(merged) };
+  // A CHOSEN TEMPLATE IS THE PALETTE, OUTRIGHT. Keeping legacy overrides when
+  // the merge merely passed contrast rendered "Slate Amber" with midnight's navy
+  // and cyan - readable, but not the template the operator picked. Contrast
+  // safety is not identity. Legacy single-colour fields apply ONLY when no
+  // template is chosen, which preserves an existing site exactly.
+  if (chosen) {
+    return { template: chosen, tokens: toVars(base), applied: [], dropped: [], superseded: applied, audit: auditContrast(base) };
+  }
+  if (!applied.length) return { template: DEFAULT_ID, tokens: toVars(base), applied: [], dropped: [], superseded: [], audit: auditContrast(base) };
+  if (passes(merged)) return { template: DEFAULT_ID, tokens: toVars(merged), applied, dropped: [], superseded: [], audit: auditContrast(merged) };
   return {
-    template: chosen || DEFAULT_ID, tokens: toVars(base), applied: [], dropped: applied,
+    template: DEFAULT_ID, tokens: toVars(base), applied: [], dropped: applied, superseded: [],
     audit: auditContrast(base),
     reason: 'overrides would break contrast: ' + auditContrast(merged).filter(r => !r.ok).map(f => f.pair + ' ' + f.ratio).join(', ')
   };
