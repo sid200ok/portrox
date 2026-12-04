@@ -45,10 +45,14 @@ if (cmd === 'list') {
   for (const c of T.catalogue()) {
     const t = T.readTemplate(c.id);
     const a = T.auditContrast(t.tokens);
-    const worst = a.reduce((m, r) => (r.ratio < m.ratio ? r : m), a[0]);
+    // Report the worst TEXT ratio. A hairline border at 1.4 is not what a
+    // human is judging when they ask whether a palette is readable.
+    const text = a.filter(r => r.min >= 4.5);
+    const worst = text.reduce((m, r) => (r.ratio < m.ratio ? r : m), text[0]);
+    const edge = a.filter(r => r.min < 4.5).reduce((m, r) => (r.ratio < m.ratio ? r : m), a[0]);
     console.log((c.id === current ? ' * ' : '   ') + c.id.padEnd(10) + ' ' + c.label.padEnd(16)
       + ' bg ' + t.tokens.bg + '  acc ' + t.tokens.acc
-      + '  worst contrast ' + worst.ratio + ' (' + worst.pair + ')'
+      + '  text ' + worst.ratio + ' (' + worst.pair + ')  edge ' + edge.ratio
       + (c.light ? '  [light]' : ''));
   }
   console.log('\ncurrent: ' + current + (cfg.theme && cfg.theme.template ? '' : '  (no explicit choice; legacy theme fields apply)'));

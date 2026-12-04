@@ -47,9 +47,25 @@ for (const c of cat) {
 }
 
 console.log('\n-- no template chosen: legacy behaviour preserved --');
-const legacy = T.resolveTokens({ theme: live });
-legacy.template === 'midnight' ? ok('falls back to midnight') : fail('default is not midnight');
+// The fixture MUST strip template. Reading the live theme verbatim meant that
+// once a template was applied, this "no choice" check was handed a choice and
+// failed for a bogus reason - blocking every release after a real apply.
+const legacyTheme = { ...live }; delete legacyTheme.template;
+const legacy = T.resolveTokens({ theme: legacyTheme });
+legacy.template === 'midnight' ? ok('falls back to midnight with no choice') : fail('default is not midnight');
 ok('applied legacy fields: ' + (legacy.applied.join(', ') || '(none)'));
+
+console.log('\n-- an applied choice is honoured, and is reversible --');
+if (live.template) {
+  const held = T.resolveTokens({ theme: live });
+  held.template === live.template
+    ? ok('the applied choice ' + live.template + ' is honoured')
+    : fail('applied ' + live.template + ' but resolved ' + held.template);
+} else {
+  ok('no choice currently applied; the fallback path above is the live behaviour');
+}
+const back = T.resolveTokens({ theme: legacyTheme });
+back.template === 'midnight' ? ok('removing the choice returns midnight') : fail('removing the choice did not return midnight');
 
 console.log('\n-- refusals --');
 const base = T.readTemplate('midnight');
