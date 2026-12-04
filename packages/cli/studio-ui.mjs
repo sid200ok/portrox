@@ -1026,7 +1026,7 @@ function act(a,id,btn){
     }).then(function(){
       return api('/api/sites/'+encodeURIComponent(sid)+'/build',{});
     }).then(function(){
-      toast('Applied '+id,'ok');logline('applied template '+id,'ok');
+      toast('Applied '+id+' locally - Publish to make it live','ok');logline('applied template '+id+' (local; publish to go live)','ok');
       return api('/api/templates').then(function(j){S.tpl.catalogue=j.catalogue;S.tpl.sites=j.sites;render()});
     }).catch(function(x){S.tpl.err=x.message;logline('template apply FAILED: '+x.message,'err');render()});
   }
