@@ -1,0 +1,16 @@
+{
+  "id": "slate",
+  "label": "Slate Amber",
+  "version": 1,
+  "tokens": {
+    "bg": "#0b1120",
+    "panel": "#151d2e",
+    "line": "#26324a",
+    "fg": "#e6ecf5",
+    "dim": "#9aa8bd",
+    "acc": "#f59e0b",
+    "ok": "#34d399",
+    "bad": "#fb7185",
+    "onAcc": "#1a1204"
+  }
+}

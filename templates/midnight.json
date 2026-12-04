@@ -1,0 +1,16 @@
+{
+  "id": "midnight",
+  "label": "Midnight Cyan",
+  "version": 1,
+  "tokens": {
+    "bg": "#020617",
+    "panel": "#0f172a",
+    "line": "#1e293b",
+    "fg": "#e2e8f0",
+    "dim": "#94a3b8",
+    "acc": "#22d3ee",
+    "ok": "#4ade80",
+    "bad": "#f87171",
+    "onAcc": "#04222b"
+  }
+}

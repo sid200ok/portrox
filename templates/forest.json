@@ -1,0 +1,16 @@
+{
+  "id": "forest",
+  "label": "Forest Lime",
+  "version": 1,
+  "tokens": {
+    "bg": "#04140f",
+    "panel": "#0b2019",
+    "line": "#173428",
+    "fg": "#e3f2ea",
+    "dim": "#93b3a5",
+    "acc": "#a3e635",
+    "ok": "#4ade80",
+    "bad": "#fca5a5",
+    "onAcc": "#0c1a06"
+  }
+}

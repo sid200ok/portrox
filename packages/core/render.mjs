@@ -65,6 +65,11 @@ export async function renderSite(siteDir, outDir) {
   const name = profile.full_name || cfg.owner || cfg.id;
   const year = new Date().getFullYear();
   const nav = cfg.nav || {};
+  // One layout, many palettes. A template is a validated token set, not a fork
+  // of the renderer. Explicit theme overrides still win, so an existing site is
+  // unaffected. Dynamic import mirrors the checkout import below.
+  const TPL = await import('./templates.mjs');
+  const tok = TPL.tokensFor(cfg);
   // About's description comes from about.md's own first paragraph, not from
   // profile.headline. A headline is a title the owner may shorten at will - it
   // fell to 20 chars and silently degraded the About search snippet. The page
@@ -118,9 +123,7 @@ export async function renderSite(siteDir, outDir) {
       + (cfg.seo && cfg.seo.og_image ? '<meta property="og:image" content="' + esc(cfg.seo.og_image) + '">\n' : '')
       + '<meta name="twitter:card" content="' + (cfg.seo && cfg.seo.og_image ? 'summary_large_image' : 'summary') + '"><meta name="generator" content="Portrox">\n'
       + '<link rel="stylesheet" href="' + B + 'assets/portrox.css">\n'
-      + '<style id="portrox-theme">:root{--bg:' + esc((cfg.theme&&cfg.theme.bg)||'#020617')
-      + ';--panel:' + esc((cfg.theme&&cfg.theme.panel)||'#0f172a')
-      + ';--acc:' + esc((cfg.theme&&cfg.theme.accent)||'#22d3ee') + '}</style>\n</head><body>\n'
+      + '<style id="portrox-theme">:root{' + Object.entries(tok).map(function(e){ return '--' + e[0] + ':' + esc(e[1]); }).join(';') + '}</style>\n</head><body>\n'
       + '<a class="skip" href="#main">Skip to content</a>\n'
       + '<nav class="nav"><div class="wrap nav-in"><a class="brand" href="' + B + 'index.html">' + esc(String(name).slice(0,2).toUpperCase()) + '<span>.</span></a>'
       + '<div class="nav-links">' + tabs.join('') + '</div></div></nav>\n'

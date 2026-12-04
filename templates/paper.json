@@ -1,0 +1,16 @@
+{
+  "id": "paper",
+  "label": "Paper Ink",
+  "version": 1,
+  "tokens": {
+    "bg": "#f8fafc",
+    "panel": "#ffffff",
+    "line": "#cbd5e1",
+    "fg": "#0f172a",
+    "dim": "#475569",
+    "acc": "#0e7490",
+    "ok": "#15803d",
+    "bad": "#b91c1c",
+    "onAcc": "#ffffff"
+  }
+}
