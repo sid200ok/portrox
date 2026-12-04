@@ -969,7 +969,7 @@ function vAbout(){
   return '<div class="grid g2">'
    +'<div class="card"><div class="brand" style="margin-bottom:16px"><div class="mark">P</div><div><h1 style="font-size:16px;margin:0">Portrox</h1><small>Portfolio Studio</small></div></div>'
    +'<p class="desc">A self-hostable, multi-tenant portfolio engine. A private local Studio renders fully static sites and publishes them to GitHub Pages.</p>'
-   +'<dl class="kv"><dt>Version</dt><dd>'+h(VER)+'</dd><dt>Creator</dt><dd>Siddhant Kumar</dd><dt>Licence</dt><dd>MIT</dd><dt>Runtime</dt><dd>Node 20+ · zero dependencies</dd><dt>Repository</dt><dd class="mono">github.com/sid200ok/portrox</dd></dl></div>'
+   +'<dl class="kv"><dt>Version</dt><dd>'+h(VER)+'</dd><dt>Creator</dt><dd>Siddhant Kumar</dd><dt>Licence</dt><dd>Apache-2.0</dd><dt>Runtime</dt><dd>Node 20+ · zero dependencies</dd><dt>Repository</dt><dd class="mono">github.com/sid200ok/portrox</dd></dl></div>'
    +'<div class="card"><header><h3>Architecture</h3></header><pre class="log" style="max-height:none">'+h(arch)+'</pre></div></div>'
    +'<div class="card" style="margin-top:14px"><header><h3>Security model</h3></header><ul class="steps">'
    +sec.map(function(t){return '<li class="done"><span class="tick">'+ic('check')+'</span><span class="tx"><b>'+h(t)+'</b></span></li>'}).join('')+'</ul></div>'
