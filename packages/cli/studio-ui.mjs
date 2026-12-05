@@ -257,7 +257,7 @@ ${SPRITE}
       <button class="btn pri block" type="submit">Save and sign in</button>
     </form>
   </div>
-  <div class="authfoot"><span>127.0.0.1:${esc(port)}</span><span>Portrox · MIT</span></div>
+  <div class="authfoot"><span>127.0.0.1:${esc(port)}</span><span>Portrox · Apache-2.0</span></div>
 </div></div>
 <script>
 var CSRF=${JSON.stringify(csrf)},ST=${JSON.stringify(state)},RT=null;
@@ -541,8 +541,7 @@ function vSettings(){
       +(st.superseded&&st.superseded.length?'<p class="note">legacy colour fields superseded: '+h(st.superseded.join(', '))+'</p>':'')
       +(T.catalogue?cards:'<p class="note" style="margin-top:10px">Nothing loaded yet. Press Load templates.</p>')
       +'</div>';
-  }
-  if(S.sub==='account'){
+  } else if(S.sub==='account'){
     var ac=(sb.account||{}),pjs=sb.projects||[],orgs=ac.orgs||[];
     body='<div class="card"><header><h3>Supabase account</h3>'+(ac.configured?'<span class="pill ok"><span class="dot"></span>Connected</span>':'<span class="pill mute">Not connected</span>')+'</header>'
       +'<p class="desc">One account token drives every project. Create a personal access token at supabase.com/dashboard/account/tokens. A scoped token needs organisation read, project create, and database write permissions.</p>'
