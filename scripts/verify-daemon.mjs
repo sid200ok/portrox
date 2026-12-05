@@ -2,10 +2,17 @@
  * Daemon gate. Secret detection inspects JSON KEYS and VALUES, never substrings
  * of field names — 'db_password_stored' is a boolean, not a leak.
  */
-import { readFileSync, statSync, existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { readFileSync, statSync, existsSync, mkdtempSync, rmSync, mkdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
+
+// Portrox scratch must never land in another project's tree. os.PORTROX_TMP_BASE
+// honours TMPDIR, which a different project's environment may set to its own
+// working directory. Prefer a Portrox-owned base, and create it 0700.
+const PORTROX_TMP_BASE = join(homedir(), '.portrox', 'tmp');
+mkdirSync(PORTROX_TMP_BASE, { recursive: true, mode: 0o700 });
+
 
 const HOME = process.env.PORTROX_HOME || join(homedir(), '.portrox');
 const st = JSON.parse(readFileSync(join(HOME, 'state.json'), 'utf8'));
@@ -107,7 +114,7 @@ loginPage.stdout.includes(st.token) ? ok('CSRF token present in login page') : f
 
 /* ---- Sandbox daemon: full authenticated suite with fresh admin/admin ---- */
 console.log('\n-- sandbox authenticated suite --');
-const box = mkdtempSync(join(tmpdir(), 'portrox-sbx-'));
+const box = mkdtempSync(join(PORTROX_TMP_BASE, 'portrox-sbx-'));
 let sandboxPid = null;
 try {
   const daemon = join(process.cwd(), 'packages/cli/studio-daemon.mjs');

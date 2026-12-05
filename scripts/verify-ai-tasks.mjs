@@ -3,12 +3,19 @@
  * prompts, and that running a task NEVER writes anything.
  */
 import { createServer } from 'node:http';
-import { mkdtempSync, rmSync, readdirSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdtempSync, rmSync, readdirSync, mkdirSync } from 'node:fs';
+import { tmpdir, homedir } from 'node:os';
 import { join } from 'node:path';
 import { randomBytes } from 'node:crypto';
 
-const box = mkdtempSync(join(tmpdir(), 'px-task-'));
+// Portrox scratch must never land in another project's tree. os.PORTROX_TMP_BASE
+// honours TMPDIR, which a different project's environment may set to its own
+// working directory. Prefer a Portrox-owned base, and create it 0700.
+const PORTROX_TMP_BASE = join(homedir(), '.portrox', 'tmp');
+mkdirSync(PORTROX_TMP_BASE, { recursive: true, mode: 0o700 });
+
+
+const box = mkdtempSync(join(PORTROX_TMP_BASE, 'px-task-'));
 process.env.PORTROX_HOME = box;
 const AI = await import('../packages/cli/ai-provider.mjs');
 const T = await import('../packages/cli/ai-tasks.mjs');

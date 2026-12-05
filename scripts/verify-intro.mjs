@@ -6,9 +6,16 @@
  * Save/render on a scratch copy; the live file is never modified.
  */
 import { mkdtempSync, mkdirSync, cpSync, rmSync, readFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { tmpdir, homedir } from 'node:os';
 import { join } from 'node:path';
 import * as IW from '../packages/cli/intro-wizard.mjs';
+
+// Portrox scratch must never land in another project's tree. os.PORTROX_TMP_BASE
+// honours TMPDIR, which a different project's environment may set to its own
+// working directory. Prefer a Portrox-owned base, and create it 0700.
+const PORTROX_TMP_BASE = join(homedir(), '.portrox', 'tmp');
+mkdirSync(PORTROX_TMP_BASE, { recursive: true, mode: 0o700 });
+
 
 const REAL = process.cwd();
 const site = process.argv[2] || 'sid200ok.github.io';
@@ -48,12 +55,12 @@ try {
 console.log('\n-- render invariant (scratch copy) --');
 const livePath = join(REAL, 'sites', site, 'content', 'intro.md');
 const liveBefore = readFileSync(livePath, 'utf8');
-const box = mkdtempSync(join(tmpdir(), 'px-intro-'));
+const box = mkdtempSync(join(PORTROX_TMP_BASE, 'px-intro-'));
 try {
   mkdirSync(join(box, 'sites'), { recursive: true });
   cpSync(join(REAL, 'sites', site), join(box, 'sites', site), { recursive: true, filter: s => s.includes('.content-history') === false });
   IW.saveIntro(box, site, A);
-  const out = mkdtempSync(join(tmpdir(), 'px-intro-out-'));
+  const out = mkdtempSync(join(PORTROX_TMP_BASE, 'px-intro-out-'));
   try {
     const { renderSite } = await import(join(REAL, 'packages/core/render.mjs'));
     await renderSite(join(box, 'sites', site), out);

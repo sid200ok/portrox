@@ -16,7 +16,7 @@
  */
 import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { tmpdir } from 'node:os';
+import { tmpdir, homedir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { randomBytes, scryptSync, createCipheriv, createDecipheriv } from 'node:crypto';
 import { gzipSync, gunzipSync } from 'node:zlib';
@@ -25,6 +25,13 @@ import { resolveGitAuth } from '../packages/cli/git-auth.mjs';
 import * as GH from '../packages/cli/github-ops.mjs';
 
 import { readKey } from '../packages/cli/backup-key.mjs';
+
+// Portrox scratch must never land in another project's tree. os.PORTROX_TMP_BASE
+// honours TMPDIR, which a different project's environment may set to its own
+// working directory. Prefer a Portrox-owned base, and create it 0700.
+const PORTROX_TMP_BASE = join(homedir(), '.portrox', 'tmp');
+mkdirSync(PORTROX_TMP_BASE, { recursive: true, mode: 0o700 });
+
 
 // OWNER DIRECTIVE: nothing is pushed to GitHub. --decrypt is a local read of a
 // bundle you already hold, so it stays available. Every other invocation refuses
@@ -108,7 +115,7 @@ if (info.private !== true) { console.error('FAIL ' + full + ' is NOT private - r
 console.log('OK   repo confirmed private');
 
 const auth = resolveGitAuth(full);
-const tmp = mkdtempSync(join(tmpdir(), 'portrox-off-'));
+const tmp = mkdtempSync(join(PORTROX_TMP_BASE, 'portrox-off-'));
 const git = (args, allowFail) => {
   const r = spawnSync('git', auth.args.concat(args), { cwd: tmp, env: auth.env, encoding: 'utf8', timeout: 180000 });
   if (r.status !== 0) {

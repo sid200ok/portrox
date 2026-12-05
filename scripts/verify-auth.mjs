@@ -2,16 +2,23 @@
  * Auth lifecycle regression tests. Runs in a THROWAWAY PORTROX_HOME so the
  * real ~/.portrox/auth.json is never touched. Re-execs itself in the sandbox.
  */
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdtempSync, rmSync, mkdirSync } from 'node:fs';
+import { tmpdir, homedir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
+// Portrox scratch must never land in another project's tree. os.PORTROX_TMP_BASE
+// honours TMPDIR, which a different project's environment may set to its own
+// working directory. Prefer a Portrox-owned base, and create it 0700.
+const PORTROX_TMP_BASE = join(homedir(), '.portrox', 'tmp');
+mkdirSync(PORTROX_TMP_BASE, { recursive: true, mode: 0o700 });
+
+
 const SELF = fileURLToPath(import.meta.url);
 
 if (!process.env.PORTROX_SELFTEST) {
-  const box = mkdtempSync(join(tmpdir(), 'portrox-auth-test-'));
+  const box = mkdtempSync(join(PORTROX_TMP_BASE, 'portrox-auth-test-'));
   const r = spawnSync(process.execPath, [SELF], {
     stdio: 'inherit',
     env: { ...process.env, PORTROX_HOME: box, PORTROX_SELFTEST: '1' }

@@ -5,11 +5,18 @@
  */
 import { createServer } from 'node:http';
 import { randomBytes } from 'node:crypto';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdtempSync, rmSync, mkdirSync } from 'node:fs';
+import { tmpdir, homedir } from 'node:os';
 import { join } from 'node:path';
 
-const box = mkdtempSync(join(tmpdir(), 'px-ai-'));
+// Portrox scratch must never land in another project's tree. os.PORTROX_TMP_BASE
+// honours TMPDIR, which a different project's environment may set to its own
+// working directory. Prefer a Portrox-owned base, and create it 0700.
+const PORTROX_TMP_BASE = join(homedir(), '.portrox', 'tmp');
+mkdirSync(PORTROX_TMP_BASE, { recursive: true, mode: 0o700 });
+
+
+const box = mkdtempSync(join(PORTROX_TMP_BASE, 'px-ai-'));
 process.env.PORTROX_HOME = box;
 const AI = await import('../packages/cli/ai-provider.mjs');
 

@@ -764,7 +764,8 @@ function vSettings(){
       +'<div class="grid g2"><div class="field"><label>Site</label><select class="inp" id="ct-site">'+sopts+'</select></div>'
       +'<div class="field"><label>File</label><select class="inp" id="ct-file"><option value="">— load files first —</option>'+fopts+'</select></div></div>'
       +'<div class="row wrap"><button class="btn" data-act="ctload">Load files</button>'
-      +'<button class="btn" data-act="ctopen">Open file</button></div>'
+      +'<button class="btn" data-act="ctopen">Open file</button>'
+      +'<button class="btn ghost" data-act="ctnew">New file</button></div>'
       +(C.err?'<div class="alert err" style="margin-top:12px">'+h(C.err)+'</div>':'')
       +(C.text!==undefined
         ? '<div class="hr"></div><div class="field"><label>'+h(C.file)+' · '+h(C.kind||'')+' · '+C.text.length+' chars</label>'
@@ -1008,6 +1009,27 @@ function bind(){
 
 /* ---------- actions ---------- */
 function act(a,id,btn){
+  if(a==='ctnew'){
+    var sel=$('ct-site'); var sid=sel?sel.value:(S.ct&&S.ct.site);
+    if(!sid){toast('Load files first','err');return}
+    var name=prompt(['New file path.','Allowed: content/<name>.md  or  data/<name>.json','Lowercase letters, digits and dashes. .html is refused.'].join(String.fromCharCode(10)));
+    if(!name)return;
+    name=String(name).trim();
+    S.ct=S.ct||{};S.ct.site=sid;S.ct.err='';
+    logline('creating '+name+' …');
+    return api('/api/content/create',{site:sid,file:name}).then(function(j){
+      toast('Created '+j.file+' ('+j.bytes+'B)','ok');logline('created '+j.file,'ok');
+      // ctload stores the ARRAY directly (S.ct.files=j) and the panel selects on
+      // C.file. An invented pendingFile field was read by nothing, so a created
+      // file was never selected. Match the real shape, then open it.
+      return api('/api/content/'+encodeURIComponent(sid)).then(function(l){
+        S.ct.files=l;
+        return api('/api/content/'+encodeURIComponent(sid)+'/'+encodeURIComponent(j.file)).then(function(o){
+          S.ct.file=o.file;S.ct.kind=o.kind;S.ct.text=o.text;render();
+        });
+      });
+    }).catch(function(x){S.ct.err=x.message;logline('create FAILED: '+x.message,'err');render()});
+  }
   if(a==='tplload'||a==='tplapply'){
     S.tpl=S.tpl||{};var sel=$('tpl-site');if(sel)S.tpl.site=sel.value;S.tpl.err='';
     if(a==='tplload'){

@@ -12,10 +12,17 @@
  * change), the site.json accept/refuse contract, and nine refusals.
  */
 import { mkdtempSync, mkdirSync, cpSync, rmSync, readFileSync, existsSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { tmpdir, homedir } from 'node:os';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import * as CS from '../packages/cli/content-store.mjs';
+
+// Portrox scratch must never land in another project's tree. os.PORTROX_TMP_BASE
+// honours TMPDIR, which a different project's environment may set to its own
+// working directory. Prefer a Portrox-owned base, and create it 0700.
+const PORTROX_TMP_BASE = join(homedir(), '.portrox', 'tmp');
+mkdirSync(PORTROX_TMP_BASE, { recursive: true, mode: 0o700 });
+
 
 const REAL = process.cwd();
 const site = process.argv[2] || 'sid200ok.github.io';
@@ -34,7 +41,7 @@ const sha = p => existsSync(p) ? createHash('sha256').update(readFileSync(p)).di
 const realFiles = Object.keys(CS.EDITABLE).map(f => join(REAL, 'sites', site, f));
 const before = realFiles.map(sha);
 
-const box = mkdtempSync(join(tmpdir(), 'portrox-content-'));
+const box = mkdtempSync(join(PORTROX_TMP_BASE, 'portrox-content-'));
 const REPO = box;
 mkdirSync(join(box, 'sites'), { recursive: true });
 cpSync(join(REAL, 'sites', site), join(box, 'sites', site), {

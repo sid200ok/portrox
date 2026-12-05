@@ -18,13 +18,20 @@
  * disabled. The previous matcher tried to, and 404'd. Pure ASCII.
  */
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, cpSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdtempSync, rmSync, cpSync, writeFileSync, existsSync, readFileSync, mkdirSync } from 'node:fs';
+import { tmpdir, homedir } from 'node:os';
 import { join } from 'node:path';
 import { loadConfig, publicSupabaseFor } from '../packages/cli/config-store.mjs';
 import { resolveGitAuth } from '../packages/cli/git-auth.mjs';
 import * as DB from '../packages/cli/db-bridge.mjs';
 import * as GH from '../packages/cli/github-ops.mjs';
+
+// Portrox scratch must never land in another project's tree. os.PORTROX_TMP_BASE
+// honours TMPDIR, which a different project's environment may set to its own
+// working directory. Prefer a Portrox-owned base, and create it 0700.
+const PORTROX_TMP_BASE = join(homedir(), '.portrox', 'tmp');
+mkdirSync(PORTROX_TMP_BASE, { recursive: true, mode: 0o700 });
+
 
 const REPO = process.cwd();
 const siteId = process.argv[2] || 'sid200ok.github.io';
@@ -90,7 +97,7 @@ reg.ok ? ok('registered in DB via ' + reg.via) : die('register: ' + reg.error);
 
 /* 4. orphan push */
 let pushedSha = '';
-const tmp = mkdtempSync(join(tmpdir(), 'portrox-pub-'));
+const tmp = mkdtempSync(join(PORTROX_TMP_BASE, 'portrox-pub-'));
 try {
   gitIn(['init', '-q', '-b', branch], tmp);
   gitIn(['config', 'user.email', 'portrox@localhost'], tmp);

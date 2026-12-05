@@ -3,16 +3,23 @@
  * the REAL surface. No substring heuristics; no assertions on dead code.
  */
 import { renderApp, renderLogin } from '../packages/cli/studio-ui.mjs';
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdtempSync, writeFileSync, rmSync, mkdirSync } from 'node:fs';
+import { tmpdir, homedir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
+
+// Portrox scratch must never land in another project's tree. os.PORTROX_TMP_BASE
+// honours TMPDIR, which a different project's environment may set to its own
+// working directory. Prefer a Portrox-owned base, and create it 0700.
+const PORTROX_TMP_BASE = join(homedir(), '.portrox', 'tmp');
+mkdirSync(PORTROX_TMP_BASE, { recursive: true, mode: 0o700 });
+
 console.log('NOTE this gate proves the emitted script PARSES and that the expected ids, tabs and endpoint calls are PRESENT in the source. It does not render the app or click anything. Rendering and interaction are accepted by hand in docs/LAUNCH.md section 8.');
 
 let bad = 0;
 const ok = m => console.log('OK   ' + m);
 const fail = m => { bad++; console.log('FAIL ' + m); };
-const box = mkdtempSync(join(tmpdir(), 'portrox-ui-'));
+const box = mkdtempSync(join(PORTROX_TMP_BASE, 'portrox-ui-'));
 
 const auth = {
   username: 'admin', weakPassword: true, passwordRotated: false, rotated: false,

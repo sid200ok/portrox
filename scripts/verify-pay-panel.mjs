@@ -3,12 +3,19 @@
  * the bundle, server-required gateways expose no checkout URL, and the page
  * still has exactly one h1. Sandbox home; the real site dir is read-only.
  */
-import { mkdtempSync, rmSync, readFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdtempSync, rmSync, readFileSync, mkdirSync } from 'node:fs';
+import { tmpdir, homedir } from 'node:os';
 import { join } from 'node:path';
 import { randomBytes } from 'node:crypto';
 
-const box = mkdtempSync(join(tmpdir(), 'px-panel-'));
+// Portrox scratch must never land in another project's tree. os.PORTROX_TMP_BASE
+// honours TMPDIR, which a different project's environment may set to its own
+// working directory. Prefer a Portrox-owned base, and create it 0700.
+const PORTROX_TMP_BASE = join(homedir(), '.portrox', 'tmp');
+mkdirSync(PORTROX_TMP_BASE, { recursive: true, mode: 0o700 });
+
+
+const box = mkdtempSync(join(PORTROX_TMP_BASE, 'px-panel-'));
 process.env.PORTROX_HOME = box;
 const PAY = await import('../packages/cli/payment-providers.mjs');
 const { renderSite } = await import('../packages/core/render.mjs');
@@ -19,7 +26,7 @@ let bad = 0;
 const ok = m => console.log('OK   ' + m);
 const fail = m => { bad++; console.log('FAIL ' + m); };
 
-const out = mkdtempSync(join(tmpdir(), 'px-panel-out-'));
+const out = mkdtempSync(join(PORTROX_TMP_BASE, 'px-panel-out-'));
 try {
   PAY.save('manual:upi_in', { label: 'UPI India', payee_name: 'Siddhant Kumar', upi_id: 'siddhant@upi',
     instructions: 'Pay by UPI then send the reference.', enabled: true, countries: ['IN'], currencies: ['INR'] });

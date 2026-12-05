@@ -3,10 +3,17 @@
  * renderer actually SHIPS the file (render into a temp outDir, not real dist).
  * Refusals: SVG, renamed non-image, traversal, oversize, wrong confirm.
  */
-import { mkdtempSync, rmSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdtempSync, rmSync, existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { tmpdir, homedir } from 'node:os';
 import { join } from 'node:path';
 import * as MD from '../packages/cli/media-store.mjs';
+
+// Portrox scratch must never land in another project's tree. os.PORTROX_TMP_BASE
+// honours TMPDIR, which a different project's environment may set to its own
+// working directory. Prefer a Portrox-owned base, and create it 0700.
+const PORTROX_TMP_BASE = join(homedir(), '.portrox', 'tmp');
+mkdirSync(PORTROX_TMP_BASE, { recursive: true, mode: 0o700 });
+
 
 const REPO = process.cwd();
 const site = process.argv[2] || 'sid200ok.github.io';
@@ -33,7 +40,7 @@ try {
   const db = await MD.dbRows(site);
   db.some(r => r.storage_path === 'assets/media/' + NAME) ? ok('metadata row present') : fail('metadata row missing');
 
-  const out = mkdtempSync(join(tmpdir(), 'px-media-out-'));
+  const out = mkdtempSync(join(PORTROX_TMP_BASE, 'px-media-out-'));
   try {
     const { renderSite } = await import(join(REPO, 'packages/core/render.mjs'));
     await renderSite(join(REPO, 'sites', site), out);

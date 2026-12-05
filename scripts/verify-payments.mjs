@@ -2,12 +2,19 @@
  * Proves the registry, routing and BOTH documented signature schemes using
  * vectors computed locally - no network, no real credentials. Sandbox home.
  */
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdtempSync, rmSync, mkdirSync } from 'node:fs';
+import { tmpdir, homedir } from 'node:os';
 import { join } from 'node:path';
 import { randomBytes, createHmac } from 'node:crypto';
 
-const box = mkdtempSync(join(tmpdir(), 'px-pay-'));
+// Portrox scratch must never land in another project's tree. os.PORTROX_TMP_BASE
+// honours TMPDIR, which a different project's environment may set to its own
+// working directory. Prefer a Portrox-owned base, and create it 0700.
+const PORTROX_TMP_BASE = join(homedir(), '.portrox', 'tmp');
+mkdirSync(PORTROX_TMP_BASE, { recursive: true, mode: 0o700 });
+
+
+const box = mkdtempSync(join(PORTROX_TMP_BASE, 'px-pay-'));
 process.env.PORTROX_HOME = box;
 const PAY = await import('../packages/cli/payment-providers.mjs');
 const S = () => randomBytes(16).toString('hex');
