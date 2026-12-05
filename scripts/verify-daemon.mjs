@@ -161,11 +161,22 @@ try {
     code(['-b', jar, sb.url + '/api/config']) === '401' ? ok('sandbox session invalidated after logout') : fail('sandbox session survived logout');
   }
 } finally {
-  if (sandboxPid) { try { process.kill(sandboxPid, 'SIGTERM'); } catch {} }
+  // SIGTERM at a DETACHED child and walking away leaked a daemon on every run.
+  // Each orphan raised memory, MPS queued more processes, and the gate appeared
+  // to hang. Verify it died, then escalate.
+  if (sandboxPid) {
+    let sp = sandboxPid;
+    try { process.kill(sp, 'SIGTERM'); } catch {}
+    for (let i = 0; i < 12; i++) {
+      try { process.kill(sp, 0); } catch { sp = null; break; }
+      spawnSync('sleep', ['0.2']);
+    }
+    if (sp) { try { process.kill(sp, 'SIGKILL'); } catch {} }
+  }
   try { rmSync(box, { recursive: true, force: true }); } catch {}
 }
 
-const ss = spawnSync('bash', ['-lc', 'ss -ltnp 2>/dev/null | grep ":' + st.port + ' " || true'], { encoding: 'utf8' });
+const ss = spawnSync('bash', ['-lc', 'ss -ltnp 2>/dev/null | grep ":' + st.port + ' " || true'], { encoding: 'utf8', timeout: 20000 });
 ss.stdout.includes('127.0.0.1:' + st.port) ? ok('listener is loopback only') : fail('listener: ' + ss.stdout.trim());
 
 console.log('\nStudio URL: ' + st.url);

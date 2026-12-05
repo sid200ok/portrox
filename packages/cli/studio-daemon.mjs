@@ -524,6 +524,15 @@ const server = createServer(async (req, res) => {
         try { return json(200, CS.writeContent(REPO, String(b.site || ''), String(b.file || ''), b.text)); }
         catch (e) { return json(e.code || 400, { error: redact(e.message) }); }
       }
+      // Creation is a separate verb, not a write to a new path: it refuses an
+      // existing file, accepts only content/<name>.md or data/<name>.json, and
+      // the extension picks the validator. .html is refused - raw HTML bypasses
+      // the markdown sanitiser. A new file is a draft; the renderer does not yet
+      // route it to a page.
+      if (p === '/api/content/create') {
+        try { return json(200, CS.createContent(REPO, String(b.site || ''), String(b.file || ''))); }
+        catch (e) { return json(e.code || 400, { error: redact(e.message) }); }
+      }
 
       if (p === '/api/config/github') { try { return json(200, await setGithub(b)); } catch (e) { return json(400, { error: redact(e.message) }); } }
       // Intake state. Pause closes the DOOR (sites.is_published=false), not the

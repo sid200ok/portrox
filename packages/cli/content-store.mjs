@@ -28,6 +28,35 @@ export const EDITABLE = {
   'data/availability.json': { kind: 'json', shape: 'availability' },
   'site.json': { kind: 'json', shape: 'siteSettings' }
 };
+
+/**
+ * Creation is PATTERN-BASED with a FIXED kind, never a free-text filename.
+ *
+ * The eight exact paths above always win, so data/profile.json keeps its
+ * 'profile' shape and site.json keeps its protected-field contract. Only NEW
+ * paths under content/ and data/ are matched, and the extension chooses the
+ * validator - the caller never supplies a shape.
+ *
+ * .html IS REFUSED. The renderer does not consume arbitrary HTML, and raw HTML
+ * bypasses the markdown sanitiser, so allowing it would put unsanitised markup
+ * into the artifact. That is a separate feature needing its own sanitiser.
+ *
+ * A new file is editable and archived. It is NOT yet routed to a page: the
+ * renderer reads fixed paths. Creation gives you a draft store, not new pages.
+ */
+const NEW_MD = /^content\/[a-z0-9][a-z0-9-]{0,60}\.md$/;
+const NEW_JSON = /^data\/[a-z0-9][a-z0-9-]{0,60}\.json$/;
+export function resolveSpec(file) {
+  const f = String(file || '');
+  if (Object.prototype.hasOwnProperty.call(EDITABLE, f)) return EDITABLE[f];
+  if (NEW_MD.test(f)) return { kind: 'markdown' };
+  if (NEW_JSON.test(f)) return { kind: 'json', shape: 'list' };
+  return null;
+}
+export function isCreatable(file) {
+  const f = String(file || '');
+  return (NEW_MD.test(f) || NEW_JSON.test(f)) && !Object.prototype.hasOwnProperty.call(EDITABLE, f);
+}
 const SITE_MUTABLE = ['seo', 'nav', 'theme', 'flags'];
 const HISTORY_KEEP = 20;
 
@@ -46,7 +75,7 @@ function siteRoot(repo, siteId) {
 }
 
 function target(root, file) {
-  const spec = EDITABLE[file];
+  const spec = resolveSpec(file);
   if (!spec) throw new ContentError('not an editable file: ' + file, 403);
   const p = resolve(join(root, file));
   const rel = relative(root, p);
@@ -144,10 +173,29 @@ function archive(root, file, p) {
 
 export function listContent(repo, siteId) {
   const root = siteRoot(repo, siteId);
-  return Object.entries(EDITABLE).map(([file, spec]) => ({
+  const rows = Object.entries(EDITABLE).map(([file, spec]) => ({
     file, kind: spec.kind, exists: existsSync(join(root, file)),
     bytes: existsSync(join(root, file)) ? statSync(join(root, file)).size : 0
   }));
+  // Enumerating EDITABLE alone hid every created file from the editor dropdown.
+  // Discover the pattern-matching files too, and mark them so the UI can say
+  // plainly that a created file is a draft the renderer does not yet route.
+  const seen = new Set(rows.map(r => r.file));
+  for (const dir of ['content', 'data']) {
+    const d = join(root, dir);
+    if (!existsSync(d)) continue;
+    for (const name of readdirSync(d).sort()) {
+      const file = dir + '/' + name;
+      if (seen.has(file)) continue;
+      const spec = resolveSpec(file);
+      if (!spec) continue;
+      const fp = join(root, file);
+      let st = null; try { st = statSync(fp); } catch { continue; }
+      if (!st.isFile()) continue;
+      rows.push({ file, kind: spec.kind, exists: true, bytes: st.size, created: true });
+    }
+  }
+  return rows;
 }
 
 export function readContent(repo, siteId, file) {
@@ -170,4 +218,26 @@ export function writeContent(repo, siteId, file, text) {
   writeFileSync(tmp, out);
   renameSync(tmp, p);
   return { file, bytes: Buffer.byteLength(out), history: true, keep: HISTORY_KEEP };
+}
+
+/**
+ * Create a NEW file. Refuses an existing path, a non-creatable pattern, and
+ * anything the validator would reject - so an invalid file never lands on disk.
+ * Seeds markdown with a heading and json with an empty list, then runs the SAME
+ * validation a normal save runs. No second, weaker path.
+ */
+export function createContent(repo, siteId, file) {
+  const root = siteRoot(repo, siteId);
+  if (!isCreatable(file)) throw new ContentError('not a creatable path: ' + file + ' (use content/<name>.md or data/<name>.json)', 403);
+  const { p, spec } = target(root, file);
+  if (existsSync(p)) throw new ContentError('already exists: ' + file, 409);
+  const seed = spec.kind === 'markdown' ? '# ' + file.split('/').pop().replace(/\.md$/, '').replace(/-/g, ' ') + String.fromCharCode(10) + String.fromCharCode(10) + 'Write here.' + String.fromCharCode(10) : '[]' + String.fromCharCode(10);
+  // validate() THROWS on invalid and returns nothing for markdown and list
+  // shapes - only siteSettings returns a transformed string. Using its return
+  // value wrote undefined. Call it for its effect, then write the seed. Creation
+  // never targets siteSettings, so no transformation is ever needed here.
+  validate(spec, seed, root);
+  mkdirSync(join(p, '..'), { recursive: true });
+  writeFileSync(p, seed);
+  return { file, kind: spec.kind, bytes: Buffer.byteLength(seed) };
 }

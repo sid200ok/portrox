@@ -60,6 +60,8 @@ node scripts/run-gate.mjs scripts/verify-inbox.mjs || stop "inbox does not round
 
 step "content editor round trip"
 node scripts/run-gate.mjs scripts/verify-content-api.mjs || stop "content store does not round-trip safely"
+step "content creation boundary"
+node scripts/run-gate.mjs scripts/verify-content-create.mjs || stop "content store does not round-trip safely"
 
 step "content structure"
 node scripts/run-gate.mjs scripts/verify-content.mjs || stop "rendered content has structural defects (duplicate h1, broken refs, missing meta)"

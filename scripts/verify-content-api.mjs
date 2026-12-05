@@ -99,7 +99,7 @@ try {
 
   console.log('\n-- refusals --');
   mustThrow(() => CS.readContent(REPO, site, '../../package.json'), /editable|escapes/, 'path traversal');
-  mustThrow(() => CS.readContent(REPO, site, 'data/secrets.json'), /not an editable file/, 'non-allowlisted file');
+  mustThrow(() => CS.readContent(REPO, site, 'data/secrets.yaml'), /not an editable file/, 'non-allowlisted file');
   mustThrow(() => CS.writeContent(REPO, site, 'data/profile.json', '{ nope'), /invalid JSON/, 'malformed JSON');
   mustThrow(() => CS.writeContent(REPO, site, 'data/profile.json', '{}'), /full_name/, 'missing required field');
   mustThrow(() => CS.writeContent(REPO, site, 'data/experience.json', '{}'), /array/, 'wrong top-level type');
