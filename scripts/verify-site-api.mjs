@@ -114,7 +114,9 @@ const UI_CHECKS = [
   ['templates apply action', 'tplapply'],
   ['apply uses the guarded content write', "api('/api/content/write',{site:sid,file:'site.json'"],
   ['templates branch is IN the chain', "} else if(S.sub==='account'){"],
-  ['login footer licence', 'Portrox · Apache-2.0']
+  ['login footer licence', 'Portrox · Apache-2.0'],
+  ['template control in the sites row', 'data-act="sitetpl"'],
+  ['row control routes to the picker', "a==='sitetpl'"]
 ];
 for (const pair of UI_CHECKS) {
   ui.includes(pair[1]) ? ok(pair[0]) : fail('MISSING ' + pair[0] + ' (' + pair[1] + ')');

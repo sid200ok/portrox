@@ -9,6 +9,8 @@ stop(){ printf '\nBLOCKED: %s\n' "$1"; exit 1; }
 
 step "module syntax"
 node scripts/run-gate.mjs scripts/verify-syntax.mjs || stop "a module does not parse"
+step "scratch isolation and hygiene"
+node scripts/run-gate.mjs scripts/verify-hygiene.mjs || stop "scratch can escape into another project"
 step "tool pins (local == CI)"
 node scripts/run-gate.mjs scripts/verify-tool-pins.mjs || stop "local and CI tool versions have drifted"
 step "preflight"

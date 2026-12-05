@@ -390,7 +390,8 @@ function siteTable(){
     return '<tr><td><div class="name">'+h(s.id)+'</div><div class="sub">'+h((c.seo&&c.seo.title)||'')+'</div></td>'
     +'<td><span class="pill mute">'+h(p.mode||'user')+'</span></td><td>'+statePill(c,s.db)+'</td>'
     +'<td class="mono" style="max-width:230px;overflow:hidden;text-overflow:ellipsis">'+(c.live_url?h(c.live_url):'<span style="color:var(--dim)">cname pending</span>')+'</td>'
-    +'<td class="act"><button class="btn sm" data-act="detail" data-id="'+h(s.id)+'">Details</button>'
+    +'<td class="act"><button class="btn sm ghost" data-act="sitetpl" data-id="'+h(s.id)+'" title="Choose the palette for this site">Template</button>'
+    +'<button class="btn sm" data-act="detail" data-id="'+h(s.id)+'">Details</button>'
     +'<button class="btn sm" data-act="siteedit" data-id="'+h(s.id)+'" title="Open the content editor for this site">Edit</button>'
     +'<button class="btn sm" data-act="build" data-id="'+h(s.id)+'">Build</button>'
     +'<button class="btn sm" data-act="register" data-id="'+h(s.id)+'">Register</button>'
@@ -1009,6 +1010,15 @@ function bind(){
 
 /* ---------- actions ---------- */
 function act(a,id,btn){
+  if(a==='sitetpl'){
+    // The picker lives in Settings -> Templates. Route there with THIS site
+    // preselected and the catalogue loaded, so the row control is one click from
+    // a choice rather than a hunt through settings.
+    S.tpl=S.tpl||{};S.tpl.site=id;S.tpl.err='';S.sub='templates';
+    var go=function(){if(location.hash==='#/settings')render();else location.hash='#/settings'};
+    return api('/api/templates').then(function(j){S.tpl.catalogue=j.catalogue;S.tpl.sites=j.sites;go()})
+      .catch(function(x){S.tpl.err=x.message;go()});
+  }
   if(a==='ctnew'){
     var sel=$('ct-site'); var sid=sel?sel.value:(S.ct&&S.ct.site);
     if(!sid){toast('Load files first','err');return}
