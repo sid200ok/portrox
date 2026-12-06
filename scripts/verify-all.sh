@@ -53,6 +53,8 @@ node scripts/run-gate.mjs scripts/verify-ai-provider.mjs || stop "AI provider fl
 
 step "intro wizard"
 node scripts/run-gate.mjs scripts/verify-intro.mjs || stop "intro wizard breaks the homepage heading invariant"
+step "intro limits"
+node scripts/run-gate.mjs scripts/verify-intro-limits.mjs || stop "the intro limits regressed breaks the homepage heading invariant"
 
 step "media round trip"
 node scripts/run-gate.mjs scripts/verify-media.mjs || stop "media pipeline does not round-trip safely"
