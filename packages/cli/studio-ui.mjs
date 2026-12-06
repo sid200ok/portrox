@@ -731,7 +731,17 @@ function vSettings(){
       var rows=[];
       var add=function(pth,v){
         var t=(v===null?'null':typeof v);
-        rows.push('<div class="field"><label>'+h(pth.join('.'))+'</label><input class="inp jf" data-jp="'+h(pth.join('.'))+'" data-jt="'+t+'" value="'+h(v===null?'':String(v))+'"></div>');
+        /* A time is not free text. availability.weekly[].from/to are HH:MM, and
+           typing them by hand is how off-grid and malformed rules get in. Emit a
+           real time picker for those, a number input for numbers, a date input
+           for ISO dates. Booleans stay text: ctjson coerces on data-jt, and a
+           checkbox would change the value semantics under it. */
+        var it='text', sv=(v===null?'':String(v));
+        if(t==='number') it='number';
+        else if(/^[0-9]{1,2}:[0-9]{2}$/.test(sv)) it='time';
+        else if(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(sv)) it='date';
+        var extra=(it==='time'?' step="60"':'');
+        rows.push('<div class="field"><label>'+h(pth.join('.'))+'</label><input class="inp jf" type="'+it+'"'+extra+' data-jp="'+h(pth.join('.'))+'" data-jt="'+t+'" value="'+h(sv)+'"></div>');
       };
       var walk=function(node,pre,depth){
         if(depth>2) return false;
