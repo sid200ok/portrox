@@ -4,7 +4,13 @@ html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
 a{color:var(--acc);text-decoration:none}a:hover{text-decoration:underline}
 img{max-width:100%;display:block}
-.wrap{max-width:1120px;margin:0 auto;padding:0 22px}
+/* The container spans the viewport at EVERY zoom level. A fixed 1120px column
+   left huge margins when zoomed out and only filled when zoomed in, so the whole
+   layout appeared to scale rather than the content. Gutters are responsive. */
+.wrap{width:100%;max-width:none;margin:0;padding:0 clamp(16px,3.5vw,56px)}
+/* Full-bleed must not produce 200-character lines. Prose gets a measure cap;
+   cards, grids and tables still use the full width. */
+main p,main li{max-width:78ch}
 .skip{position:absolute;left:-9999px;top:0;background:var(--acc);color:var(--on-acc);padding:10px 16px;font-weight:700;z-index:999}
 .skip:focus{left:0}
 .nav{position:sticky;top:0;z-index:50;background:color-mix(in srgb, var(--bg) 88%, transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}

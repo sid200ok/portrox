@@ -109,6 +109,20 @@ iGuard >= 0 && iRoute > iGuard
   ? ok('the templates route sits AFTER the session guard')
   : fail('the templates route is not inside the session-guarded block');
 
+console.log('\n-- the layout spans the viewport, and prose stays readable --');
+// A fixed-width centred column made the whole layout appear to zoom. The
+// container must be fluid at every zoom level, and full-bleed must not produce
+// 200-character lines. Both are properties of the shipped stylesheet.
+const css = readFileSync('packages/core/portrox.css', 'utf8');
+const wrap = /\.wrap\{([^}]*)\}/.exec(css);
+wrap ? ok('the wrap rule exists') : fail('no .wrap rule');
+if (wrap) {
+  /max-width\s*:\s*none/.test(wrap[1]) ? ok('the container is not width-capped') : fail('the container is still width-capped: ' + wrap[1]);
+  /width\s*:\s*100%/.test(wrap[1]) ? ok('the container spans the viewport') : fail('the container does not span the viewport');
+  /clamp\(/.test(wrap[1]) ? ok('gutters are responsive') : fail('gutters are fixed');
+}
+/main p,main li\{max-width:\d+ch\}/.test(css) ? ok('prose has a measure cap') : fail('prose is uncapped - full-bleed would produce unreadable line lengths');
+
 note('identity and contrast are measured on the RESOLVED set, with live overrides present.');
 note('a template is data: no raw CSS, no external origin, no runtime dependency.');
 console.log(bad === 0 ? '\nTEMPLATES OK' : '\nTEMPLATES BAD=' + bad);

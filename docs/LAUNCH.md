@@ -116,7 +116,7 @@ those actions mutate real state.
 - [x] Payments - the provider list renders; secret fields are masked; a
       server-required gateway is labelled as needing a server.
 - [x] AI provider - it shows NOT CONFIGURED, and the key field is masked.
-- [ ] Backup - the panel states backups are local-only and need no offsite key.
+- [x] Backup - the panel states backups are local-only and need no offsite key.
 
 ### 8.3 Session
 - [x] Sign out returns you to the login page.
