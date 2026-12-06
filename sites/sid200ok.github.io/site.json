@@ -24,7 +24,7 @@
     "bg": "#020617",
     "panel": "#0f172a",
     "accent": "#22d3ee",
-    "template": "slate"
+    "template": "midnight"
   },
   "supabase": {
     "url": "https://nwpolajiufkxpvgdeddi.supabase.co",

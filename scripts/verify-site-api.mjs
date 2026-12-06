@@ -120,7 +120,9 @@ const UI_CHECKS = [
   ['skills label matches the real cap', 'comma or newline separated, up to 60'],
   ['skills is a textarea', 'id="iw-skills" rows="3"'],
   ['seeking is a textarea', 'id="iw-seeking" rows="4"'],
-  ['skills reader accepts newlines', "new RegExp('[,'+String.fromCharCode(10)+']')"]
+  ['skills reader accepts newlines', "new RegExp('[,'+String.fromCharCode(10)+']')"],
+  ['media purpose selector', 'id="md-kind"'],
+  ['purpose reaches the upload', "kind:($('md-kind')"]
 ];
 for (const pair of UI_CHECKS) {
   ui.includes(pair[1]) ? ok(pair[0]) : fail('MISSING ' + pair[0] + ' (' + pair[1] + ')');

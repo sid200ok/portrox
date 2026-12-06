@@ -38,17 +38,17 @@ No terminal command handles a secret. Settings -> Backup does all of it.
 ## 3. Real booking - MUST RE-RUN, the behaviour changed
 Pick a slot inside the REAL windows: Mon 10:00-13:00, Wed 10:00-13:00,
 Fri 15:00-18:00, Asia/Kolkata, 30 minutes, starting on :00 or :30.
-- [ ] Book a valid future slot. It succeeds.
-- [ ] Studio -> Inbox: it appears as a booking, and the time shown is the IST
+- [x] Book a valid future slot. It succeeds.
+- [x] Studio -> Inbox: it appears as a booking, and the time shown is the IST
       wall clock you picked - NOT five and a half hours earlier.
-- [ ] Try the SAME slot in a second window: refused, and the message tells you
+- [x] Try the SAME slot in a second window: refused, and the message tells you
       the slot is taken.
-- [ ] Try Sunday 03:00: refused, and the message is readable - not a raw code
+- [x] Try Sunday 03:00: refused, and the message is readable - not a raw code
       and not a blank box.
-- [ ] Try a time outside the window on a working day, e.g. Monday 09:00: refused
+- [x] Try a time outside the window on a working day, e.g. Monday 09:00: refused
       with a readable message.
-- [ ] Try 10:07: refused with a readable message about the time grid.
-- [ ] Delete the test booking; the slot is bookable again.
+- [x] Try 10:07: refused with a readable message about the time grid.
+- [x] Delete the test booking; the slot is bookable again.
 
 ## 4. Real image - the share card ships; the portrait is optional
 - [x] The 1200x630 share card is generated from profile.json and ships in the

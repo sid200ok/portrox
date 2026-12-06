@@ -835,7 +835,17 @@ function vSettings(){
       +'<div class="field"><label>Site</label><select class="inp" id="md-site">'+sopts+'</select></div>'
       +'<div class="row wrap"><button class="btn" data-act="mdload">Load media</button></div>'
       +'<div class="hr"></div><div class="grid g2"><div class="field"><label>Image file</label><input class="inp" type="file" id="md-file" accept=".png,.jpg,.jpeg,.webp,.gif,.avif"></div>'
-      +'<div class="field"><label>Alt text</label><input class="inp" id="md-alt" placeholder="Describe the image"></div></div>'
+      +'<div class="field"><label>Alt text</label><input class="inp" id="md-alt" placeholder="Describe the image"></div>'
+      /* The DB constraint already allows these four. Offering a purpose the
+         backend refuses would be a dead control, so the list is exactly the
+         constraint - not a list I invented. 'post' and video need a migration
+         and a hosting decision respectively; they are not offered here. */
+      +'<div class="field"><label>Purpose</label><select class="inp" id="md-kind">'
+      +'<option value="attachment">Attachment / gallery</option>'
+      +'<option value="avatar">Profile photo</option>'
+      +'<option value="cover">Cover</option>'
+      +'<option value="background">Background</option>'
+      +'</select></div></div>'
       +'<div class="row wrap"><button class="btn pri" data-act="mdup">Upload</button></div>'
       +(D.err?'<div class="alert err" style="margin-top:12px">'+h(D.err)+'</div>':'')
       +(fl.length?'<div class="tblwrap" style="margin-top:14px"><table><thead><tr><th>File</th><th>Size</th><th>Published path</th><th>Actions</th></tr></thead><tbody>'+trs+'</tbody></table></div>':'<p class="note" style="margin-top:12px">No media yet.</p>')
@@ -1219,7 +1229,7 @@ function act(a,id,btn){
     var f=el.files[0];S.md=S.md||{};S.md.site=s;S.md.err='';
     var rd=new FileReader();
     rd.onload=function(){var b64=String(rd.result).split(',')[1]||'';
-      api('/api/media/upload',{site:s,name:f.name,data:b64,alt:alt})
+      api('/api/media/upload',{site:s,name:f.name,data:b64,alt:alt,kind:($('md-kind')?$('md-kind').value:'attachment')})
         .then(function(j){toast('Uploaded '+j.name+' ('+j.bytes+'B)','ok');return api('/api/media/'+encodeURIComponent(s)).then(function(k){S.md.files=k.files;S.md.rows=k.rows;render()})})
         .catch(function(x){S.md.err=x.message;toast(x.message,'err');render()})};
     rd.onerror=function(){toast('Could not read the file','err')};
