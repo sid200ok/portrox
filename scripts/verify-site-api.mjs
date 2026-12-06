@@ -116,7 +116,11 @@ const UI_CHECKS = [
   ['templates branch is IN the chain', "} else if(S.sub==='account'){"],
   ['login footer licence', 'Portrox · Apache-2.0'],
   ['template control in the sites row', 'data-act="sitetpl"'],
-  ['row control routes to the picker', "a==='sitetpl'"]
+  ['row control routes to the picker', "a==='sitetpl'"],
+  ['skills label matches the real cap', 'comma or newline separated, up to 60'],
+  ['skills is a textarea', 'id="iw-skills" rows="3"'],
+  ['seeking is a textarea', 'id="iw-seeking" rows="4"'],
+  ['skills reader accepts newlines', "new RegExp('[,'+String.fromCharCode(10)+']')"]
 ];
 for (const pair of UI_CHECKS) {
   ui.includes(pair[1]) ? ok(pair[0]) : fail('MISSING ' + pair[0] + ' (' + pair[1] + ')');

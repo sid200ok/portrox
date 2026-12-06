@@ -856,8 +856,14 @@ function vSettings(){
       +fld('iw-years','Years of experience',a.years,'5')
       +fld('iw-location','Location',a.location||d.location,'City, Country')
       +'</div>'
-      +fld('iw-skills','Skills (comma separated, up to 6)',(a.skills||d.skills||[]).join(', '),'Python, PostgreSQL, Asterisk')
-      +fld('iw-seeking','What you are looking for',a.seeking,'Open to remote backend roles.')
+      /* The label said 6 while the wizard accepts 60, and Seeking was a
+         single-line input so the paragraph support was unreachable. Both are
+         textareas now. 52 skills in a narrow input is unusable; one per line is
+         how a person actually pastes a list. */
+      +'<div class="field"><label>Skills (comma or newline separated, up to 60)</label>'
+      +'<textarea class="inp" id="iw-skills" rows="3" placeholder="Python, PostgreSQL, Asterisk">'+h((a.skills||d.skills||[]).join(', '))+'</textarea></div>'
+      +'<div class="field"><label>What you are looking for (blank line starts a paragraph)</label>'
+      +'<textarea class="inp" id="iw-seeking" rows="4" placeholder="Open to remote backend roles.">'+h(a.seeking||'')+'</textarea></div>'
       +fld('iw-availability','Availability',a.availability,'Available immediately')
       +'<div class="row wrap"><button class="btn" data-act="iwpreview">Preview</button>'
       +'<button class="btn pri" data-act="iwsave">Save and rebuild</button></div>'
@@ -1200,7 +1206,7 @@ function act(a,id,btn){
   if(a==='iwpreview'||a==='iwsave'){var s=$('iw-site').value;
     var ans={name:$('iw-name').value,headline:$('iw-headline').value,years:$('iw-years').value,
       location:$('iw-location').value,seeking:$('iw-seeking').value,availability:$('iw-availability').value,
-      skills:$('iw-skills').value.split(',').map(function(x){return x.trim()}).filter(Boolean)};
+      skills:$('iw-skills').value.split(new RegExp('[,'+String.fromCharCode(10)+']')).map(function(x){return x.trim()}).filter(Boolean)};
     S.iw=S.iw||{};S.iw.site=s;S.iw.answers=ans;S.iw.err='';
     if(a==='iwpreview'){return api('/api/intro/preview',{site:s,answers:ans}).then(function(j){S.iw.markdown=j.markdown;render()}).catch(function(x){S.iw.err=x.message;render()})}
     return api('/api/intro/save',{site:s,answers:ans}).then(function(j){S.iw.markdown=null;toast('Intro saved ('+j.bytes+'B)','ok');
