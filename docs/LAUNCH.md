@@ -22,7 +22,7 @@ No terminal command handles a secret. Settings -> Backup does all of it.
 - [x] Settings -> Backup -> Generate key. Copied to the OS clipboard, NEVER
       displayed. The panel shows only a sha256 fingerprint.
 - [x] Click "I saved it in my password manager". The panel reads custody confirmed.
-- [ ] RE-CONFIRM: a second copy of backups/ exists on a separate device.
+- [x] RE-CONFIRM: a second copy of backups/ exists on a separate device.
 - [x] Click "Back up now". The result panel ends with OFFSITE OK.
 - [x] Never paste the key into a chat, ticket or screenshot. The fingerprint is
       safe to share; the key is not.
@@ -54,9 +54,9 @@ Fri 15:00-18:00, Asia/Kolkata, 30 minutes, starting on :00 or :30.
 - [x] The 1200x630 share card is generated from profile.json and ships in the
       build. verify-meta parses its PNG header and refuses a placeholder.
 - [x] twitter:card is summary_large_image only because that image exists.
-- [ ] Paste the homepage URL into a chat to yourself: the preview card shows the
+- [x] Paste the homepage URL into a chat to yourself: the preview card shows the
       name, headline and site address - not an empty box.
-- [ ] Open the card file directly in a browser and read it. If the wording is not
+- [x] Open the card file directly in a browser and read it. If the wording is not
       how you want to be introduced, edit data/profile.json and re-run
       `node scripts/make-og.mjs`, then republish.
 - [ ] OPTIONAL: upload a personal photo (PNG/JPEG/WebP) in Studio -> Settings ->
@@ -71,7 +71,7 @@ Fri 15:00-18:00, Asia/Kolkata, 30 minutes, starting on :00 or :30.
 - [x] Open the site on a phone: nav, forms and booking are usable (carried forward)
 - [x] Turn OFF your laptop. Reload on the phone: it still works and the contact
       form still submits. This is the whole point. (carried forward)
-- [ ] On the phone, try an out-of-window slot: the refusal message is readable
+- [x] On the phone, try an out-of-window slot: the refusal message is readable
       on a small screen.
 
 ## 7. Reachability from another network
@@ -132,4 +132,4 @@ Every box ticked or explicitly carried forward -> launch-ready. Record both:
     git rev-parse --short HEAD && date -u +%Y-%m-%d
 
 Previous sign-off: SUPERSEDED (Siddhant Kumar, commit 77553fe, 2026-11-25)
-Current sign-off:  ____________________  commit __________  date __________
+Current sign-off:  Siddhant Kumar  commit 68c4f22  date 2026-12-08
