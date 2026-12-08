@@ -20,6 +20,7 @@
  * consistency gate guards the rest. That limit is stated, not hidden.
  */
 import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
+import { artifactDigest } from './artifact-digest.mjs';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
 import { spawnSync } from 'node:child_process';
@@ -78,7 +79,12 @@ if (SIGN) {
       if (existsSync(p)) { who = JSON.parse(readFileSync(p, 'utf8')).full_name || who; break; }
     }
   } catch {}
-  const line = 'Current sign-off:  ' + who + '  commit ' + sha + '  date ' + new Date().toISOString().slice(0, 10);
+  // The commit id is provenance. WHAT WAS CHECKED is the artifact CONTENT, so the
+  // digest is the staleness control. Signing a commit and diffing the tree against
+  // it deadlocked: any artifact edit was dirty, re-signing stayed dirty, and
+  // committing required the release which required the gate. A digest is stable
+  // across a commit and moves only when the bytes move.
+  const line = 'Current sign-off:  ' + who + '  commit ' + sha + '  artifact ' + artifactDigest() + '  date ' + new Date().toISOString().slice(0, 10);
   const src = lines.join('\n');
   const out = src.replace(/^Current sign-off:.*$/m, line);
   if (out === src && !/^Current sign-off:/m.test(src)) { console.log('FAIL no sign-off line found'); process.exit(1); }
