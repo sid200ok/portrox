@@ -538,6 +538,10 @@ function vSettings(){
       +'<div class="row wrap"><div class="field"><label>Site</label><select class="inp" id="tpl-site">'
       +sids.map(function(x){return '<option value="'+h(x)+'"'+(x===cur?' selected':'')+'>'+h(x)+'</option>'}).join('')
       +'</select></div><button class="btn" data-act="tplload">Load templates</button></div>'
+      +'<div class="hr"></div><div class="row wrap"><div class="field"><label>Upload a template (.json)</label>'
+      +'<input class="inp" type="file" id="tpl-file" accept=".json,application/json"></div>'
+      +'<button class="btn" data-act="tplup">Upload JSON</button></div>'
+      +'<p class="note">A template is a validated token set. Non-hex tokens, unknown tokens, a raw css field and palettes below WCAG are refused before anything is written. Extracting from .css or .html is terminal-only for now: node scripts/template-import.mjs &lt;file&gt;.</p>'
       +(T.err?'<div class="alert err" style="margin-top:10px">'+h(T.err)+'</div>':'')
       +(st.superseded&&st.superseded.length?'<p class="note">legacy colour fields superseded: '+h(st.superseded.join(', '))+'</p>':'')
       +(T.catalogue?cards:'<p class="note" style="margin-top:10px">Nothing loaded yet. Press Load templates.</p>')
@@ -1036,6 +1040,21 @@ function bind(){
 
 /* ---------- actions ---------- */
 function act(a,id,btn){
+  if(a==='tplup'){
+    var el=$('tpl-file');
+    if(!el||!el.files||!el.files[0]){toast('Choose a .json template file first','err');return}
+    var f=el.files[0];S.tpl=S.tpl||{};S.tpl.err='';
+    var rd=new FileReader();
+    rd.onload=function(){
+      var o;try{o=JSON.parse(String(rd.result))}catch(e){S.tpl.err='Not valid JSON: '+e.message;render();return}
+      logline('saving template '+(o.id||'(no id)')+' …');
+      api('/api/templates/save',{template:o})
+        .then(function(j){toast('Saved template '+j.id,'ok');logline('saved template '+j.id,'ok');
+          return api('/api/templates').then(function(k){S.tpl.catalogue=k.catalogue;S.tpl.sites=k.sites;render()})})
+        .catch(function(x){S.tpl.err=x.message;logline('template save FAILED: '+x.message,'err');render()});
+    };
+    rd.onerror=function(){toast('Could not read the file','err')};
+    rd.readAsText(f);return}
   if(a==='sitetpl'){
     // The picker lives in Settings -> Templates. Route there with THIS site
     // preselected and the catalogue loaded, so the row control is one click from

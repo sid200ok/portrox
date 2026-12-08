@@ -122,7 +122,10 @@ const UI_CHECKS = [
   ['seeking is a textarea', 'id="iw-seeking" rows="4"'],
   ['skills reader accepts newlines', "new RegExp('[,'+String.fromCharCode(10)+']')"],
   ['media purpose selector', 'id="md-kind"'],
-  ['purpose reaches the upload', "kind:($('md-kind')"]
+  ['purpose reaches the upload', "kind:($('md-kind')"],
+  ['template upload control', 'id="tpl-file"'],
+  ['template upload action', "a==='tplup'"],
+  ['template upload calls the save route', "api('/api/templates/save'"]
 ];
 for (const pair of UI_CHECKS) {
   ui.includes(pair[1]) ? ok(pair[0]) : fail('MISSING ' + pair[0] + ' (' + pair[1] + ')');

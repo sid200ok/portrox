@@ -533,6 +533,17 @@ const server = createServer(async (req, res) => {
         try { return json(200, CS.createContent(REPO, String(b.site || ''), String(b.file || ''))); }
         catch (e) { return json(e.code || 400, { error: redact(e.message) }); }
       }
+      // A template is DATA, so saving one is a validated write, not a file upload.
+      // saveTemplate refuses a non-hex token, an unknown token, a raw css field,
+      // an unreadable palette and a traversal id - the same store the CLI uses.
+      // CSS/HTML extraction is still terminal-only: the importer is a script with
+      // top-level argv and exit, so its core must become a module first.
+      if (p === '/api/templates/save') {
+        try {
+          const TPL = await import('../core/templates.mjs');
+          return json(200, TPL.saveTemplate(b.template));
+        } catch (e) { return json(e.code || 400, { error: redact(e.message) }); }
+      }
 
       if (p === '/api/config/github') { try { return json(200, await setGithub(b)); } catch (e) { return json(400, { error: redact(e.message) }); } }
       // Intake state. Pause closes the DOOR (sites.is_published=false), not the

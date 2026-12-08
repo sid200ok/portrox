@@ -109,6 +109,13 @@ iGuard >= 0 && iRoute > iGuard
   ? ok('the templates route sits AFTER the session guard')
   : fail('the templates route is not inside the session-guarded block');
 
+// The SAVE route lives in the daemon, so it is asserted here where the daemon is
+// already read. Putting it in UI_CHECKS looked in studio-ui.mjs and failed.
+const iSave = dm.indexOf("p === '/api/templates/save'");
+iSave >= 0 ? ok('POST /api/templates/save exists') : fail('POST /api/templates/save is missing');
+const iPostGuard = dm.indexOf("if (!sess) return json(401");
+iSave > iPostGuard ? ok('the save route sits AFTER a session guard') : fail('the save route is not behind a session guard');
+
 console.log('\n-- the layout spans the viewport, and prose stays readable --');
 // A fixed-width centred column made the whole layout appear to zoom. The
 // container must be fluid at every zoom level, and full-bleed must not produce
