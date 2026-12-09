@@ -156,6 +156,24 @@ export async function renderSite(siteDir, outDir) {
     : '';
   const pages = {};
 
+  // Posts belong on HOME only. Declared BEFORE the index assembly: a const
+  // declared after it would be in its temporal dead zone when index reads it.
+  // Validated by the store on write; render escapes on output. No second path.
+  const posts = (() => { try { const a = JSON.parse(txt(join(siteDir,'data/posts.json'),'[]')); return Array.isArray(a) ? a : []; } catch { return []; } })();
+  const postsSection = posts.length ? '<section><div class="wrap"><h2>Posts</h2><div class="grid g3">' + posts.map(po => {
+    if (po.kind === 'photo') {
+      return '<article class="card"><img src="' + esc(B + po.src) + '" alt="' + esc(po.alt || po.title) + '" style="width:100%;border-radius:8px">'
+        + '<h3 style="margin:12px 0 4px">' + esc(po.title) + '</h3></article>';
+    }
+    // A WATCH CARD, not an iframe. An inline embed loads a third-party origin at
+    // page load and breaks the zero-CDN invariant. The href is DERIVED from the
+    // validated provider and id, never from a caller-supplied URL.
+    const href = po.provider === 'vimeo' ? 'https://vimeo.com/' + po.videoId : 'https://www.youtube.com/watch?v=' + po.videoId;
+    return '<article class="card"><span class="pill acc">' + esc(po.provider) + '</span>'
+      + '<h3 style="margin:10px 0 8px">' + esc(po.title) + '</h3>'
+      + '<a class="btn btn-g" href="' + esc(href) + '" rel="noopener noreferrer" target="_blank">Watch</a></article>';
+  }).join('') + '</div></div></section>' : '';
+
   pages['index.html'] = layout({ title: (cfg.seo && cfg.seo.title) || name, desc: (cfg.seo && cfg.seo.description) || '', active:'home',
     body: '<section class="hero"><div class="wrap">'
       + (cfg.flags && cfg.flags.available_for_hire ? '<span class="pill"><i></i>Available for hire</span>' : '')
@@ -174,7 +192,8 @@ export async function renderSite(siteDir, outDir) {
       + '<label class="field"><span>Message</span><textarea name="message" required maxlength="5000" rows="5"></textarea></label>'
       + '<input class="hp" name="honeypot" tabindex="-1" autocomplete="off" aria-hidden="true">'
       + '<button class="btn btn-p" type="submit" style="width:100%">' + svg('mail') + ' Send message</button>'
-      + '<p class="status" data-status role="status" aria-live="polite"></p></form></div></div></section>' });
+      + '<p class="status" data-status role="status" aria-live="polite"></p></form></div></div></section>'
+      + postsSection });
 
   const avatar = profile.avatar ? B + 'assets/media/' + profile.avatar : '';
   pages['about.html'] = layout({ title:'About — ' + name, desc: aboutDesc(), active:'about',

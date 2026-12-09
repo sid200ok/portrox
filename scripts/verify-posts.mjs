@@ -7,7 +7,7 @@
  * a caller-supplied embed URL, which would point an iframe anywhere. A photo must
  * reference local media, because a remote img would break the zero-CDN invariant.
  */
-import { existsSync, readdirSync, statSync, rmSync } from 'node:fs';
+import { existsSync, readdirSync, statSync, rmSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import * as P from '../packages/core/posts.mjs';
 
@@ -105,5 +105,39 @@ for (const id of sites) {
   const left = walkFiles(root).filter(f => !filesBefore.has(f));
   left.length ? fail('probe residue: ' + left.join(', ')) : ok(id + ': zero FILE residue (' + added.length + ' probe file(s) removed)');
 }
+console.log('\n-- a post RENDERS, and no third-party origin loads at page load --');
+// The store existing is not the feature. A post must reach the artifact. Render a
+// SCRATCH copy so production is untouched, and assert both the presence of the
+// section and the ABSENCE of an iframe: a watch card links out, it does not embed.
+// The scratch layout must be box/sites/<id>, because that is what addPost and
+// renderSite resolve. The first attempt copied to box/site and would have thrown.
+{
+  const os = await import('node:os');
+  const FS = await import('node:fs');
+  const { renderSite } = await import('../packages/core/render.mjs');
+  const base = join(os.homedir(), '.portrox', 'tmp');
+  FS.mkdirSync(base, { recursive: true, mode: 0o700 });
+  const box = FS.mkdtempSync(join(base, 'px-posts-'));
+  try {
+    const id = sites[0];
+    if (!id) { console.log('NOTE no sites - render proof skipped'); }
+    else {
+      FS.mkdirSync(join(box, 'sites'), { recursive: true });
+      FS.cpSync(join(process.cwd(), 'sites', id), join(box, 'sites', id), { recursive: true });
+      P.addPost(box, id, { id: 'zz-render-probe', kind: 'video', title: 'Render probe', url: 'https://youtu.be/dQw4w9WgXcQ' });
+      const out = join(box, 'out');
+      await renderSite(join(box, 'sites', id), out);
+      const html = FS.readFileSync(join(out, 'index.html'), 'utf8');
+      const about = FS.readFileSync(join(out, 'about.html'), 'utf8');
+      t('the Posts section renders on HOME', html.includes('>Posts<'));
+      t('the Posts section is NOT on About', !about.includes('>Posts<'));
+      t('the watch link is derived from the validated id', html.includes('https://www.youtube.com/watch?v=dQw4w9WgXcQ'));
+      t('no iframe: zero CDN holds at page load', !/<iframe/i.test(html));
+      t('no embed origin at page load', !/youtube-nocookie|player\.vimeo/.test(html));
+    }
+  } catch (e) { fail('render proof threw: ' + e.message); }
+  try { FS.rmSync(box, { recursive: true, force: true }); } catch {}
+}
+
 console.log(bad === 0 ? '\nPOSTS OK' : '\nPOSTS BAD=' + bad);
 process.exit(bad === 0 ? 0 : 1);

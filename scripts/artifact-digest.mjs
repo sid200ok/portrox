@@ -19,11 +19,15 @@ import { createHash } from 'node:crypto';
 
 export const ARTIFACT = ['sites', 'templates', 'packages/core', 'packages/cli/studio-ui.mjs', 'packages/cli/studio-daemon.mjs'];
 const DERIVED = /assets[\\/]covers[\\/]og-card\.png$/;
+// .content-history is an ARCHIVE OF PAST STATES, not the current artifact.
+// Including it moved the digest on every write even when the final bytes were
+// identical - edit a file, revert it, and acceptance expired for nothing.
+const HISTORY = /[\\/]\.content-history[\\/]/;
 
 function walk(p, out) {
   let st; try { st = statSync(p); } catch { return out; }
   if (st.isDirectory()) { for (const n of readdirSync(p).sort()) walk(join(p, n), out); }
-  else if (!DERIVED.test(p)) out.push(p);
+  else if (!DERIVED.test(p) && !HISTORY.test(p)) out.push(p);
   return out;
 }
 

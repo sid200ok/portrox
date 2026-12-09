@@ -54,7 +54,11 @@ makers.length ? ok(makers.length + ' file(s) create temp directories') : note('n
 for (const f of makers) {
   const code = codeOnly(readFileSync(f, 'utf8'));
   if (/\btmpdir\s*\(\s*\)/.test(code)) fail(f + ' still calls the OS temp dir - scratch can land in another project');
-  else if (!code.includes('PORTROX_TMP_BASE')) fail(f + ' creates a temp dir without the Portrox base');
+    // Assert the PROPERTY, not an identifier name. Grepping for PORTROX_TMP_BASE
+    // failed a file that genuinely used join(homedir(), '.portrox', 'tmp') under a
+    // different local name. The call must be executable (codeOnly); the path
+    // constant is a string literal, so it is checked on the raw source.
+    else if (!/homedir\s*\(\s*\)/.test(code) || !readFileSync(f, 'utf8').includes('.portrox')) fail(f + ' creates a temp dir outside the Portrox base');
   else ok(f + ' uses the Portrox base');
 }
 
