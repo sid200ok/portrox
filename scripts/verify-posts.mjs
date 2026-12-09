@@ -1,0 +1,109 @@
+/**
+ * A post is data, and a video link is an attack surface if you trust it.
+ *
+ *   node scripts/verify-posts.mjs
+ *
+ * The embed origin must be DERIVED from a parsed, allowlisted provider id - never
+ * a caller-supplied embed URL, which would point an iframe anywhere. A photo must
+ * reference local media, because a remote img would break the zero-CDN invariant.
+ */
+import { existsSync, readdirSync, statSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import * as P from '../packages/core/posts.mjs';
+
+let bad = 0;
+const ok = m => console.log('OK   ' + m);
+const fail = m => { bad++; console.log('FAIL ' + m); };
+const t = (l, c) => c ? ok(l) : fail(l);
+
+console.log('-- video links are parsed, not trusted --');
+const cases = [
+  ['https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'youtube', 'dQw4w9WgXcQ'],
+  ['https://youtu.be/dQw4w9WgXcQ', 'youtube', 'dQw4w9WgXcQ'],
+  ['https://www.youtube.com/shorts/dQw4w9WgXcQ', 'youtube', 'dQw4w9WgXcQ'],
+  ['https://vimeo.com/123456789', 'vimeo', '123456789'],
+  ['https://player.vimeo.com/video/123456789', 'vimeo', '123456789']
+];
+for (const [u, prov, id] of cases) {
+  try { const p = P.parseVideoUrl(u); t(u.slice(0, 46) + ' -> ' + prov + ' ' + id, p.provider === prov && p.videoId === id); }
+  catch (e) { fail(u + ' was refused: ' + e.message); }
+}
+t('the embed origin is derived, not supplied', P.embedUrl({ provider: 'youtube', videoId: 'dQw4w9WgXcQ' }) === 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ');
+
+console.log('\n-- refusals --');
+const refuses = (l, f, r) => { try { f(); fail(l + ' was ACCEPTED'); } catch (e) { t(l + ' refused: ' + e.message.slice(0, 56), e.message.includes(r)); } };
+refuses('plain http', () => P.parseVideoUrl('http://youtu.be/dQw4w9WgXcQ'), 'https');
+refuses('an arbitrary host', () => P.parseVideoUrl('https://evil.example/watch?v=dQw4w9WgXcQ'), 'only YouTube and Vimeo');
+refuses('credentials in the URL', () => P.parseVideoUrl('https://u:p@youtu.be/dQw4w9WgXcQ'), 'credentials');
+refuses('a malformed YouTube id', () => P.parseVideoUrl('https://youtu.be/short'), 'malformed');
+// javascript: PARSES as a URL, so the protocol guard fires, not the parse guard.
+// Assert the reason that actually applies, and cover the parse branch separately.
+refuses('a javascript: URL', () => P.parseVideoUrl('javascript:alert(1)'), 'https');
+refuses('a data: URL', () => P.parseVideoUrl('data:text/html,x'), 'https');
+refuses('an unparseable string', () => P.parseVideoUrl('not a url at all'), 'not a URL');
+refuses('an unknown kind', () => P.validatePost({ id: 'abc', kind: 'audio', title: 'A title' }), 'photo or video');
+// The title must be VALID, or the title guard fires first and the src branch is
+// never reached. Three fixtures here failed for a reason other than the one they
+// named - the same error as a duplicate-path probe failing on the write, not the 409.
+refuses('a remote photo', () => P.validatePost({ id: 'abc', kind: 'photo', title: 'A photo', src: 'https://evil.example/a.png' }), 'zero-CDN');
+refuses('a traversal photo', () => P.validatePost({ id: 'abc', kind: 'photo', title: 'A photo', src: 'assets/media/../../x.png' }), 'assets/media');
+refuses('a photo with no src', () => P.validatePost({ id: 'abc', kind: 'photo', title: 'A photo' }), 'assets/media');
+refuses('a one-char title', () => P.validatePost({ id: 'abc', kind: 'video', title: 'x', url: 'https://youtu.be/dQw4w9WgXcQ' }), 'title');
+
+// clean() SANITISES rather than refuses, by design - the intro wizard does the
+// same. Asserting refusal here was the wrong expectation. The security property
+// is that no angle bracket survives into the stored value.
+const inj = P.validatePost({ id: 'abc', kind: 'video', title: '<script>x</script>', alt: '<img onerror=1>', url: 'https://youtu.be/dQw4w9WgXcQ' });
+t('angle brackets stripped from the title', !/[<>]/.test(inj.title) && inj.title.length >= 2);
+t('angle brackets stripped from the alt', !/[<>]/.test(inj.alt));
+
+console.log('\n-- a round trip through the guarded store, then cleaned up --');
+const sites = existsSync('sites') ? readdirSync('sites').filter(d => existsSync(join('sites', d, 'site.json'))) : [];
+if (!sites.length) console.log('NOTE no sites - store round trip skipped');
+// RESIDUE IS FILESYSTEM STATE, not a parsed array. addPost CREATES data/posts.json
+// and writeContent archives the previous bytes. Removing the post left an empty
+// file plus archive entries behind, which changed the artifact digest and blocked
+// the release. The old assertion compared the LIST and called that zero residue.
+// Snapshot every file under the site, then remove exactly what the probe added.
+const walkFiles = (base, rel = '', out = []) => {
+  // READ base/rel, not base. The first version passed rel down but read base
+  // every time, so statSync(base/rel/name) failed, continue fired, and no
+  // directory was ever entered. It returned only top-level files and reported
+  // "zero residue" while data/posts.json sat there. A walker that cannot see
+  // is an assertion that measures nothing.
+  const dir = rel ? join(base, rel) : base;
+  if (!existsSync(dir)) return out;
+  for (const n of readdirSync(dir)) {
+    const r = rel ? rel + '/' + n : n;
+    const p = join(base, r);
+    let st; try { st = statSync(p); } catch { continue; }
+    if (st.isDirectory()) walkFiles(base, r, out); else out.push(r);
+  }
+  return out;
+};
+
+for (const id of sites) {
+  const root = join(process.cwd(), 'sites', id);
+  // POSITIVE CONTROL: the walker must find a KNOWN NESTED file, or the residue
+  // assertion below is vacuous. This is the guard against the bug it just had.
+  const seen = walkFiles(root);
+  t(id + ': the walker sees nested files (' + seen.length + ')', seen.includes('data/profile.json') && seen.includes('content/intro.md'));
+  const filesBefore = new Set(seen);
+  const before = P.loadPosts(process.cwd(), id);
+  try {
+    P.addPost(process.cwd(), id, { id: 'zz-probe-post', kind: 'video', title: 'Probe', url: 'https://youtu.be/dQw4w9WgXcQ' });
+    const mid = P.loadPosts(process.cwd(), id);
+    t('the post is stored', mid.some(p => p.id === 'zz-probe-post'));
+    refuses('a duplicate id', () => P.addPost(process.cwd(), id, { id: 'zz-probe-post', kind: 'video', title: 'Again', url: 'https://youtu.be/dQw4w9WgXcQ' }), 'already exists');
+    refuses('remove without a matching confirm', () => P.removePost(process.cwd(), id, 'zz-probe-post', 'wrong'), 'confirmation');
+    P.removePost(process.cwd(), id, 'zz-probe-post', 'zz-probe-post');
+    const after = P.loadPosts(process.cwd(), id);
+    t('the post list is restored', JSON.stringify(after) === JSON.stringify(before));
+  } catch (e) { fail('round trip threw: ' + e.message); }
+  const added = walkFiles(root).filter(f => !filesBefore.has(f));
+  for (const f of added) { try { rmSync(join(root, f)); } catch {} }
+  const left = walkFiles(root).filter(f => !filesBefore.has(f));
+  left.length ? fail('probe residue: ' + left.join(', ')) : ok(id + ': zero FILE residue (' + added.length + ' probe file(s) removed)');
+}
+console.log(bad === 0 ? '\nPOSTS OK' : '\nPOSTS BAD=' + bad);
+process.exit(bad === 0 ? 0 : 1);
