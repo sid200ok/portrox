@@ -544,6 +544,18 @@ const server = createServer(async (req, res) => {
           return json(200, TPL.saveTemplate(b.template));
         } catch (e) { return json(e.code || 400, { error: redact(e.message) }); }
       }
+      if (p === '/api/posts/add') {
+        try {
+          const PS = await import('../core/posts.mjs');
+          return json(200, { posts: PS.addPost(REPO, String(b.site || ''), b.post) });
+        } catch (e) { return json(e.code || 400, { error: redact(e.message) }); }
+      }
+      if (p === '/api/posts/remove') {
+        try {
+          const PS = await import('../core/posts.mjs');
+          return json(200, { posts: PS.removePost(REPO, String(b.site || ''), String(b.id || ''), String(b.confirm || '')) });
+        } catch (e) { return json(e.code || 400, { error: redact(e.message) }); }
+      }
 
       if (p === '/api/config/github') { try { return json(200, await setGithub(b)); } catch (e) { return json(400, { error: redact(e.message) }); } }
       // Intake state. Pause closes the DOOR (sites.is_published=false), not the
@@ -577,6 +589,15 @@ const server = createServer(async (req, res) => {
     if (req.method === 'GET') {
       if (!sess) return json(401, { error: 'authentication required' });
       // AFTER the session guard, never beside /api/health which is public.
+      // Posts are content, so they go through the same validated store the CLI
+      // uses. No second code path, no bypass of the provider allowlist.
+      const ps = u.pathname.match(/^\/api\/posts\/([^/]+)$/);
+      if (ps) {
+        try {
+          const PS = await import('../core/posts.mjs');
+          return json(200, { posts: PS.loadPosts(REPO, decodeURIComponent(ps[1])) });
+        } catch (e) { return json(e.code || 400, { error: redact(e.message) }); }
+      }
       if (u.pathname === '/api/templates') {
         try {
           const TPL = await import('../core/templates.mjs');

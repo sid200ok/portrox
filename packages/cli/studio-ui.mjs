@@ -308,6 +308,7 @@ ${SPRITE}
       <p class="lbl">Workspace</p>
       ${navItem('dashboard', 'grid', 'Dashboard')}
       ${navItem('studio', 'layers', 'Studio')}
+      ${navItem('posts', 'palette', 'Posts')}
       <p class="lbl" style="margin-top:16px">Configure</p>
       ${navItem('settings', 'cog', 'Settings')}
       ${navItem('about', 'info', 'About app')}
@@ -1013,7 +1014,32 @@ function vAbout(){
 }
 
 /* ---------- render ---------- */
-var TITLES={dashboard:['Dashboard','Portrox / Overview'],studio:['Studio','Portrox / Sites'],settings:['Settings','Portrox / Configuration'],about:['About app','Portrox / Information']};
+function vPosts(){
+  var P=S.ps||{},sites=S.sites||[],cur=P.site||(sites[0]&&sites[0].id)||'';
+  var rows=(P.posts||[]).map(function(p){
+    return '<tr><td><div class="name">'+h(p.title)+'</div><div class="sub">'+h(p.id)+'</div></td>'
+      +'<td><span class="pill mute">'+h(p.kind)+'</span></td>'
+      +'<td class="mono">'+h(p.kind==='video'?(p.provider+' '+p.videoId):p.src)+'</td>'
+      +'<td class="act"><button class="btn sm" data-act="psdel" data-id="'+h(p.id)+'">Remove</button></td></tr>';
+  }).join('');
+  return '<div class="card"><header><h3>Posts</h3><span class="pill">'+((P.posts||[]).length)+'</span></header>'
+    +'<p class="desc">Photos and videos published to the HOME page. A video is a LINK, not bytes: only YouTube and Vimeo are accepted, by parsed id, and the watch link is derived from the provider. A photo references local media, because a remote image would break the zero-CDN guarantee.</p>'
+    +'<div class="row wrap"><div class="field"><label>Site</label><select class="inp" id="ps-site">'
+    +sites.map(function(x){return '<option value="'+h(x.id)+'"'+(x.id===cur?' selected':'')+'>'+h(x.id)+'</option>'}).join('')
+    +'</select></div><button class="btn" data-act="psload">Load posts</button></div>'
+    +(P.err?'<div class="alert err" style="margin-top:10px">'+h(P.err)+'</div>':'')
+    +'<div class="hr"></div><div class="grid g2">'
+    +'<div class="field"><label>Kind</label><select class="inp" id="ps-kind"><option value="video">Video link</option><option value="photo">Photo from media</option></select></div>'
+    +'<div class="field"><label>Id (lowercase, dashes)</label><input class="inp" id="ps-id" placeholder="my-first-post"></div>'
+    +'<div class="field"><label>Title</label><input class="inp" id="ps-title" placeholder="What is it"></div>'
+    +'<div class="field"><label>Video URL, or media file name</label><input class="inp" id="ps-src" placeholder="https://youtu.be/... or photo.png"></div>'
+    +'</div><div class="row wrap"><button class="btn pri" data-act="psadd">Add post</button></div>'
+    +(P.posts&&P.posts.length?'<div class="tblwrap" style="margin-top:14px"><table><thead><tr><th>Post</th><th>Kind</th><th>Source</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<p class="note" style="margin-top:12px">No posts loaded.</p>')
+    +'<p class="note">Adding or removing does not rebuild. Use Build, then Publish, to ship it.</p>'
+    +'</div>';
+}
+
+var TITLES={dashboard:['Dashboard','Portrox / Overview'],studio:['Studio','Portrox / Sites'],settings:['Settings','Portrox / Configuration'],about:['About app','Portrox / Information'],posts:['Posts','Portrox / Photos and videos']};
 function render(){
   var r=S.route;
   document.querySelectorAll('[data-nav]').forEach(function(a){a.classList.toggle('on',a.getAttribute('data-nav')===r)});
@@ -1021,7 +1047,7 @@ function render(){
   $('secwarn').classList.toggle('hide',!AUTH.weakPassword);
   $('sync').textContent=S.loading?'loading…':'synced';
   $('sync').className='pill '+(S.loading?'mute':'ok');
-  $('view').innerHTML=r==='dashboard'?vDashboard():r==='studio'?vStudio():r==='settings'?vSettings():vAbout();
+  $('view').innerHTML=r==='dashboard'?vDashboard():r==='studio'?vStudio():r==='posts'?vPosts():r==='settings'?vSettings():vAbout();
   bind();
 }
 function route(){var k=(location.hash||'#/dashboard').replace('#/','');S.route=TITLES[k]?k:'dashboard';closeDrawer();render()}
@@ -1040,6 +1066,25 @@ function bind(){
 
 /* ---------- actions ---------- */
 function act(a,id,btn){
+  if(a==='psload'||a==='psadd'||a==='psdel'){
+    S.ps=S.ps||{};var sel=$('ps-site');if(sel)S.ps.site=sel.value;S.ps.err='';
+    var sid=S.ps.site||(S.sites[0]&&S.sites[0].id);
+    if(!sid){toast('No site','err');return}
+    var reload=function(){return api('/api/posts/'+encodeURIComponent(sid)).then(function(j){S.ps.posts=j.posts;render()})};
+    if(a==='psload')return reload().catch(function(x){S.ps.err=x.message;render()});
+    if(a==='psdel'){
+      if(!confirm('Remove post '+id+'?'))return;
+      return api('/api/posts/remove',{site:sid,id:id,confirm:id}).then(function(){toast('Removed '+id,'ok');return reload()})
+        .catch(function(x){S.ps.err=x.message;render()});
+    }
+    var kind=$('ps-kind').value,src=$('ps-src').value.trim();
+    var body={site:sid,post:{id:$('ps-id').value.trim(),kind:kind,title:$('ps-title').value.trim()}};
+    if(kind==='video')body.post.url=src;
+    else body.post.src=src.indexOf('assets/media/')===0?src:'assets/media/'+src;
+    logline('adding post '+body.post.id+' …');
+    return api('/api/posts/add',body).then(function(){toast('Post added','ok');logline('post added','ok');return reload()})
+      .catch(function(x){S.ps.err=x.message;logline('post add FAILED: '+x.message,'err');render()});
+  }
   if(a==='tplup'){
     var el=$('tpl-file');
     if(!el||!el.files||!el.files[0]){toast('Choose a .json template file first','err');return}

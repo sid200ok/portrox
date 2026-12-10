@@ -51,7 +51,7 @@ try {
   const app = pages.app;
   for (const id of ['view', 'ttl', 'crumb', 'navtoggle', 'scrim', 'sb', 'secwarn', 'sync', 'refresh', 'signout', 'fixcreds', 'toasts', 'modalroot'])
     app.includes('id="' + id + '"') ? ok('app has #' + id) : fail('app missing #' + id);
-  for (const r of ['dashboard', 'studio', 'settings', 'about']) {
+  for (const r of ['dashboard', 'studio', 'posts', 'settings', 'about']) {
     app.includes('data-nav="' + r + '"') ? ok('nav item ' + r) : fail('nav item ' + r + ' missing');
     app.includes('function v' + r.charAt(0).toUpperCase() + r.slice(1)) ? ok('view builder v' + r) : fail('view builder v' + r + ' missing');
   }
