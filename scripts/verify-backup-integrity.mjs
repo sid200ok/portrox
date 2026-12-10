@@ -68,9 +68,22 @@ partial === 0 ? ok('all ' + (snaps.length - 1) + ' older snapshots cover every t
 
 note('this gate proves COVERAGE, not decryptability or restorability.');
 const mg = readFileSync('packages/cli/supabase-mgmt.mjs', 'utf8');
-mg.includes('const attempts = read_only ? 4 : 1;')
-  ? ok('transport retries reads (SOURCE assertion, not an induced failure)')
-  : fail('runQuery has no read retry - one transient blip fails a whole backup');
+// Assert the RETRY IS IN THE SHARED TRANSPORT, by position - not that one caller
+// happens to contain a loop. runQuery had retry while listMigrations had none, and
+// this gate passed while a DNS blip in listMigrations failed a whole backup.
+const iCall = mg.indexOf('async function call(');
+const iNext = mg.indexOf('export async function', iCall);
+const body = mg.slice(iCall, iNext > iCall ? iNext : undefined);
+const iAttempts = body.indexOf('const attempts = idempotent ? 4 : 1;');
+iAttempts > 0
+  ? ok('the SHARED TRANSPORT retries reads, so every read path benefits')
+  : fail('retry is not in call() - reads outside runQuery have none');
+body.includes("const idempotent = method === 'GET' || method === 'HEAD' || opts.retry === true;")
+  ? ok('only idempotent requests retry; a repeated write cannot double-apply')
+  : fail('retry does not restrict itself to idempotent requests');
+mg.includes('retry: read_only === true')
+  ? ok('runQuery opts in for reads and not for writes')
+  : fail('runQuery does not declare its read idempotence');
 mg.includes('if (st === 401 || st === 403 || st === 402) throw e;')
   ? ok('credential and quota errors are never retried')
   : fail('retry does not exclude 401/403/402');

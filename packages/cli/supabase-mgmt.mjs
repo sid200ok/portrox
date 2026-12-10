@@ -32,23 +32,49 @@ const redact = s => String(s || '')
 
 async function call(token, path, opts = {}) {
   if (!token) throw new MgmtError('Supabase access token not set. Studio -> Settings -> Supabase account.', 0, null);
-  const r = await fetch(API + path, {
-    method: opts.method || 'GET',
-    headers: {
-      Authorization: 'Bearer ' + token,
-      Accept: 'application/json',
-      'User-Agent': 'portrox-studio',
-      ...(opts.body === undefined ? {} : { 'Content-Type': 'application/json' })
-    },
-    body: opts.body === undefined ? undefined : JSON.stringify(opts.body)
-  });
-  const text = await r.text();
-  let json = null; try { json = text ? JSON.parse(text) : null; } catch {}
-  if (!r.ok) {
-    const msg = (json && (json.message || json.error || json.msg)) || text.slice(0, 300) || ('HTTP ' + r.status);
-    throw new MgmtError(redact(msg), r.status, json);
+  // Retry lives HERE, in the shared transport. It used to live in runQuery alone,
+  // so listMigrations, projectHealth, listProjects and every other read had none -
+  // a DNS blip during listMigrations failed a whole backup while the gate claimed
+  // "transport retries reads". That was a proxy: one caller, not the transport.
+  //
+  // Only IDEMPOTENT requests retry: GET/HEAD, or a caller that opts in because its
+  // POST is a read (runQuery read_only). A repeated INSERT would double-apply.
+  // 401/403/402 are credential or quota problems, never transport: do not retry.
+  const method = opts.method || 'GET';
+  const idempotent = method === 'GET' || method === 'HEAD' || opts.retry === true;
+  const attempts = idempotent ? 4 : 1;
+  let last;
+  for (let i = 0; i < attempts; i++) {
+    try {
+      const r = await fetch(API + path, {
+        method,
+        headers: {
+          Authorization: 'Bearer ' + token,
+          Accept: 'application/json',
+          'User-Agent': 'portrox-studio',
+          ...(opts.body === undefined ? {} : { 'Content-Type': 'application/json' })
+        },
+        body: opts.body === undefined ? undefined : JSON.stringify(opts.body)
+      });
+      const text = await r.text();
+      let json = null; try { json = text ? JSON.parse(text) : null; } catch {}
+      if (!r.ok) {
+        const msg = (json && (json.message || json.error || json.msg)) || text.slice(0, 300) || ('HTTP ' + r.status);
+        throw new MgmtError(redact(msg), r.status, json);
+      }
+      return json;
+    } catch (e) {
+      last = e;
+      const st = Number(e && e.status) || 0;
+      if (st === 401 || st === 403 || st === 402) throw e;
+      const msg = String((e && e.message) || '');
+      const transient = st === 0 || st === 429 || st >= 500
+        || /fetch failed|socket hang up|ECONNRESET|ETIMEDOUT|EAI_AGAIN|ENOTFOUND|timeout/i.test(msg);
+      if (!transient || i === attempts - 1) throw e;
+      await new Promise(r => setTimeout(r, 400 * Math.pow(2, i)));
+    }
   }
-  return json;
+  throw last;
 }
 
 /** Repeated keys, never a percent-encoded comma join. */
@@ -193,22 +219,10 @@ export async function runQuery(token, ref, query, { read_only = false, parameter
   // Callers wanting write retry must make the statement idempotent first,
   // as verify-intake does with its sweep-then-retry-once fixture placement.
   // 401/403/402 are credential or quota problems, never transport: do not retry.
-  const attempts = read_only ? 4 : 1;
-  let last;
-  for (let i = 0; i < attempts; i++) {
-    try { return await call(token, path, { method: 'POST', body }); }
-    catch (e) {
-      last = e;
-      const st = Number(e && e.status) || 0;
-      if (st === 401 || st === 403 || st === 402) throw e;
-      const msg = String((e && e.message) || '');
-      const transient = st === 0 || st === 429 || st >= 500
-        || /failed to run sql query|fetch failed|socket hang up|ECONNRESET|ETIMEDOUT|timeout/i.test(msg);
-      if (!transient || i === attempts - 1) throw e;
-      await new Promise(r => setTimeout(r, 400 * Math.pow(2, i)));
-    }
-  }
-  throw last;
+  // Retry is in call() now. A read-only query is an IDEMPOTENT POST, so it opts
+  // in explicitly; a write does not. Keeping a second loop here would multiply
+  // attempts to 16 and hammer a struggling endpoint.
+  return call(token, path, { method: 'POST', body, retry: read_only === true });
 }
 export async function listMigrations(token, ref) {
   return call(token, '/v1/projects/' + encodeURIComponent(ref) + '/database/migrations');
