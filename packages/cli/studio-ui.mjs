@@ -309,6 +309,7 @@ ${SPRITE}
       ${navItem('dashboard', 'grid', 'Dashboard')}
       ${navItem('studio', 'layers', 'Studio')}
       ${navItem('posts', 'palette', 'Posts')}
+      ${navItem('ai', 'sparkles', 'AI')}
       <p class="lbl" style="margin-top:16px">Configure</p>
       ${navItem('settings', 'cog', 'Settings')}
       ${navItem('about', 'info', 'About app')}
@@ -1044,7 +1045,26 @@ function vPosts(){
     +'</div>';
 }
 
-var TITLES={dashboard:['Dashboard','Portrox / Overview'],studio:['Studio','Portrox / Sites'],settings:['Settings','Portrox / Configuration'],about:['About app','Portrox / Information'],posts:['Posts','Portrox / Photos and videos']};
+function vAi(){
+  var A=S.ai||{},hist=A.hist||[],models=A.models||[];
+  var opts=models.map(function(m){return '<option value="'+h(m)+'"'+(m===A.model?' selected':'')+'>'+h(m)+'</option>'}).join('');
+  var turns=hist.map(function(t){
+    return '<div class="card" style="margin-bottom:8px"><div class="sub">'+h(t.role)+'</div>'
+      +'<div style="white-space:pre-wrap;font-size:14px">'+h(t.text)+'</div></div>';
+  }).join('');
+  return '<div class="card"><header><h3>AI assistant</h3><span class="pill">'+(hist.length)+' turn(s)</span></header>'
+    +'<p class="desc">Stage 1: it ANSWERS. It cannot read or write files, run commands, or change configuration - the system prompt says so, and there are no tools wired. Provider and key live in Settings, AI provider.</p>'
+    +(A.err?'<div class="alert err" style="margin-bottom:10px">'+h(A.err)+'</div>':'')
+    +'<div class="row wrap"><div class="field"><label>Model</label><select class="inp" id="ai-chat-model">'+(opts||'<option value="">load models first</option>')+'</select></div>'
+    +'<button class="btn" data-act="aiload">Load models</button>'
+    +'<button class="btn ghost" data-act="aiclear">Clear history</button></div>'
+    +'<div class="hr"></div>'+(turns||'<p class="note">No turns yet. History is kept in this browser session only - it is not written to disk.</p>')
+    +'<div class="field" style="margin-top:12px"><label>Message (4000 chars max)</label><textarea class="inp" id="ai-msg" rows="4" maxlength="4000" placeholder="Ask something"></textarea></div>'
+    +'<div class="row wrap"><button class="btn pri" data-act="aisend">Send</button><span class="note">'+((A.sent||0))+' of 40 sends used this session</span></div>'
+    +'</div>';
+}
+
+var TITLES={dashboard:['Dashboard','Portrox / Overview'],studio:['Studio','Portrox / Sites'],settings:['Settings','Portrox / Configuration'],about:['About app','Portrox / Information'],posts:['Posts','Portrox / Photos and videos'],ai:['AI','Portrox / Assistant']};
 function render(){
   var r=S.route;
   document.querySelectorAll('[data-nav]').forEach(function(a){a.classList.toggle('on',a.getAttribute('data-nav')===r)});
@@ -1052,7 +1072,7 @@ function render(){
   $('secwarn').classList.toggle('hide',!AUTH.weakPassword);
   $('sync').textContent=S.loading?'loading…':'synced';
   $('sync').className='pill '+(S.loading?'mute':'ok');
-  $('view').innerHTML=r==='dashboard'?vDashboard():r==='studio'?vStudio():r==='posts'?vPosts():r==='settings'?vSettings():vAbout();
+  $('view').innerHTML=r==='dashboard'?vDashboard():r==='studio'?vStudio():r==='posts'?vPosts():r==='ai'?vAi():r==='settings'?vSettings():vAbout();
   bind();
 }
 function route(){var k=(location.hash||'#/dashboard').replace('#/','');S.route=TITLES[k]?k:'dashboard';closeDrawer();render()}
@@ -1071,6 +1091,26 @@ function bind(){
 
 /* ---------- actions ---------- */
 function act(a,id,btn){
+  if(a==='aiload'||a==='aisend'||a==='aiclear'||a==='aimodel'){
+    S.ai=S.ai||{};S.ai.err='';S.ai.hist=S.ai.hist||[];S.ai.sent=S.ai.sent||0;
+    if(a==='aiclear'){S.ai.hist=[];S.ai.sent=0;render();return}
+    if(a==='aiload')return api('/api/ai').then(function(j){S.ai.models=j.models||[];S.ai.model=j.model||j.selected||'';render()})
+      .catch(function(x){S.ai.err=x.message;render()});
+    var sel=$('ai-chat-model');
+    if(a==='aimodel'||(sel&&sel.value&&sel.value!==S.ai.model)){
+      S.ai.model=sel?sel.value:'';
+      return api('/api/ai/select',{model:S.ai.model}).then(function(){toast('Model set','ok');render()})
+        .catch(function(x){S.ai.err=x.message;render()});
+    }
+    var te=$('ai-msg'),msg=te?te.value.trim():'';
+    if(!msg){toast('Write a message first','err');return}
+    if(S.ai.sent>=40){S.ai.err='Session send cap reached (40). Clear history to reset.';render();return}
+    S.ai.hist.push({role:'you',text:msg});S.ai.sent++;render();
+    logline('asking '+ (S.ai.model||'the provider') +' …');
+    return api('/api/ai/chat',{prompt:msg}).then(function(j){
+      S.ai.hist.push({role:j.model||'assistant',text:j.reply});render();
+    }).catch(function(x){S.ai.err=x.message;logline('chat FAILED: '+x.message,'err');render()});
+  }
   if(a==='psup'){
     S.ps=S.ps||{};var sel=$('ps-site');if(sel)S.ps.site=sel.value;S.ps.err='';
     var sid=S.ps.site||(S.sites[0]&&S.sites[0].id);

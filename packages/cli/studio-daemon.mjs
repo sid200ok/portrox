@@ -556,6 +556,22 @@ const server = createServer(async (req, res) => {
           return json(200, { posts: PS.removePost(REPO, String(b.site || ''), String(b.id || ''), String(b.confirm || '')) });
         } catch (e) { return json(e.code || 400, { error: redact(e.message) }); }
       }
+      // Stage 1 of the AI studio: a chat that ANSWERS. No tools, no writes, no
+      // config changes. The system prompt states the limits so the model does not
+      // imply capabilities it does not have. complete() enforces max_tokens.
+      if (p === '/api/ai/chat') {
+        try {
+          const AI = await import('./ai-provider.mjs');
+          const prompt = String(b.prompt || '').trim();
+          if (!prompt) throw new AI.AIError('a message is required');
+          if (prompt.length > 4000) throw new AI.AIError('message too long: 4000 characters max');
+          const SYS = 'You are an assistant inside Portrox Studio. You can answer questions and draft text. You CANNOT read or write files, run commands, or change configuration. If asked to do any of those, say plainly that you cannot and suggest the Studio panel that can.';
+          const r = await AI.complete(prompt, { system: SYS });
+          const text = typeof r === 'string' ? r : (r && (r.text || r.reply || r.content || r.message)) || '';
+          if (!text) throw new AI.AIError('the provider returned no text');
+          return json(200, { reply: String(text), model: (r && r.model) || null });
+        } catch (e) { return json(e.code || 400, { error: redact(e.message) }); }
+      }
 
       if (p === '/api/config/github') { try { return json(200, await setGithub(b)); } catch (e) { return json(400, { error: redact(e.message) }); } }
       // Intake state. Pause closes the DOOR (sites.is_published=false), not the
