@@ -125,7 +125,11 @@ const UI_CHECKS = [
   ['purpose reaches the upload', "kind:($('md-kind')"],
   ['template upload control', 'id="tpl-file"'],
   ['template upload action', "a==='tplup'"],
-  ['template upload calls the save route', "api('/api/templates/save'"]
+  ['template upload calls the save route', "api('/api/templates/save'"],
+  ['posts caption field', 'id="ps-caption"'],
+  ['posts file input', 'id="ps-file"'],
+  ['posts upload action', "a==='psup'"],
+  ['upload goes through the media store', "api('/api/media/upload',{site:sid,name:f.name"]
 ];
 for (const pair of UI_CHECKS) {
   ui.includes(pair[1]) ? ok(pair[0]) : fail('MISSING ' + pair[0] + ' (' + pair[1] + ')');

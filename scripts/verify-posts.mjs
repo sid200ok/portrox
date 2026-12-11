@@ -138,6 +138,25 @@ console.log('\n-- a post RENDERS, and no third-party origin loads at page load -
       t('the watch link is derived from the validated id', html.includes('https://www.youtube.com/watch?v=dQw4w9WgXcQ'));
       t('no iframe: zero CDN holds at page load', !/<iframe/i.test(html));
       t('no embed origin at page load', !/youtube-nocookie|player\.vimeo/.test(html));
+
+      // The video path was proven; the PHOTO path, the caption and the alt were
+      // not. A control nobody asserts is a control that silently rots.
+      const mediaDir = join(box, 'sites', id, 'assets', 'media');
+      const imgs = FS.existsSync(mediaDir) ? FS.readdirSync(mediaDir).filter(n => /\.(png|jpe?g|webp|gif|avif)$/i.test(n)) : [];
+      if (!imgs.length) console.log('NOTE no local image in the scratch copy - photo render proof skipped');
+      else {
+        P.addPost(box, id, { id: 'zz-photo-probe', kind: 'photo', title: 'Photo probe', caption: 'A caption with <b>stripped</b> markup', alt: 'Alt text here', src: 'assets/media/' + imgs[0] });
+        const out2 = join(box, 'out2');
+        await renderSite(join(box, 'sites', id), out2);
+        const h2 = FS.readFileSync(join(out2, 'index.html'), 'utf8');
+        t('the photo card renders', h2.includes('Photo probe'));
+        t('the photo src points at local media', h2.includes('assets/media/' + imgs[0]));
+        t('the alt reaches the img', h2.includes('Alt text here'));
+        t('the caption renders', h2.includes('A caption with'));
+        t('angle brackets in the caption are stripped', !h2.includes('<b>stripped</b>'));
+        t('the image is SHIPPED to dist/assets/media', FS.existsSync(join(out2, 'assets', 'media', imgs[0])));
+        t('still no iframe with a photo post', !/<iframe/i.test(h2));
+      }
     }
   } catch (e) { fail('render proof threw: ' + e.message); }
   try { FS.rmSync(box, { recursive: true, force: true }); } catch {}
