@@ -1,71 +1,14 @@
 # Siddhant Kumar
+## Full-Stack Developer
 
-I am Siddhant Kumar, Full-Stack Developer.
+Hi, I’m Siddhant Kumar—a full-stack developer and Linux-first builder who takes products from a completely empty server to live internet traffic (and actually sticks around to make sure nothing catches fire after launch).
+Most developers pick either the frontend or the backend, while I somehow ended up covering the entire map—from debugging raw .pcap network packets and C/assembly code at the bottom, all the way up to React interfaces and Stripe billing at the top.
 
-5+ years of hands-on work.
+I started my career in 2021 fixing broken laptops and enterprise IT headaches before spending nearly four years at TELUS Digital keeping carrier-grade telephony switches alive. Since May 2025, I’ve been working as an independent remote contractor, building and shipping solo production systems for clients in Switzerland, Germany, and India.
 
-- Languages: Python
-- JavaScript
-- TypeScript
-- Java
-- C
-- C++
-- Bash
-- SQL
-- Assembly
-- Backend & APIs: FastAPI
-- Django/DRF/Channels
-- Flask
-- NestJS
-- Node/Express
-- Spring Boot
-- REST
-- WebSocket
-- GraphQL
-- Celery
-- BullMQ
-- Frontend: React 18
-- Next.js 14
-- Vue.js
-- Vite
-- Tailwind CSS
-- Radix UI
-- HTMX
-- Alpine.js
-- Leaflet
-- PWA (Workbox)
-- Databases: PostgreSQL
-- PostGIS
-- MySQL
-- MongoDB
-- SQLite
-- Redis
-- Elasticsearch
-- Supabase (RLS)
-- Prisma
-- Drizzle
-- ChromaDB
-- VoIP & Telephony: Asterisk (AGI
-- AudioSocket)
-- Kamailio
-- SIP
-- ISUP
-- RTP/RTCP
-- WebRTC
-- SIP trunking
-- IVR
-- GTD-5
-- DMS-100
-- IRIS
-- CGIS
-- Wireshark
-- AI
-- ML & Voice: OpenAI API
-- Claude / Claude Code
-- NVIDIA Riva/NIM/Nemotron
-- Qwen
+These days, I spend most of my time teaching AI how to talk on the phone—wiring up Asterisk and Kamailio VoIP servers with real-time voice agents, Whisper transcription pipelines, and FastAPI/Next.js web apps. Whether it's automating cloud deployments, hardening Linux security, or building multi-tenant SaaS platforms from scratch, I enjoy solving messy technical puzzles and turning them into reliable software.
 
-• Software Engineering — Full-Stack Developer | Backend Engineer | Frontend Engineer | Software Engineer | Python Developer | API / Web Application Developer | Systems & Embedded (C/C++) Developer • AI & Automation — AI System Developer | Chat + Voice-AI Bot Developer | AI/ML Engineer | AI Pipeline Engineer | LLM Application Engineer | Conversational / Voice-AI Engineer | AI Agent & RAG Developer | Speech (ASR/TTS) Pipeline Engineer | Automation Engineer • AI Trainer — AI Model Trainer | AI Training Tasks | AI Evaluator | LLM Response Rater / RLHF Specialist | Coding AI Trainer / Code Reviewer
+## Thank You
 
 Based in Bihar, India · Remote worldwide. 24x7.
 

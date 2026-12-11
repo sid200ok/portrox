@@ -62,7 +62,7 @@ export function validatePost(o, repo, siteId) {
   if (kind !== 'photo' && kind !== 'video') throw new PostError('kind must be photo or video');
   const title = clean(o.title, 120);
   if (title.length < 2) throw new PostError('title is required, 2-120 chars');
-  const out = { id: o.id, kind, title, alt: clean(o.alt, 200), posted_at: String(o.posted_at || '') };
+  const out = { id: o.id, kind, title, caption: clean(o.caption, 300), alt: clean(o.alt, 200), posted_at: String(o.posted_at || '') };
   if (kind === 'video') {
     const p = parseVideoUrl(o.url || ('https://' + (o.provider === 'vimeo' ? 'vimeo.com/' : 'youtu.be/') + (o.videoId || '')));
     out.provider = p.provider; out.videoId = p.videoId;

@@ -3,65 +3,115 @@
   "headline": "Full-Stack Developer | Independent Freelance Contractor",
   "location": "Bihar, India · Remote worldwide",
   "hourly_rate": null,
-  "avatar": "",
+  "avatar": "unnamed.jpg",
   "skills": [
-    "Python",
-    "FastAPI",
-    "Django",
-    "Flask",
-    "NestJS",
-    "Node.js",
-    "React",
-    "Next.js",
-    "Vue.js",
-    "TypeScript",
-    "JavaScript",
-    "Go",
-    "C/C++",
-    "Bash",
-    "SQL",
-    "PostgreSQL",
-    "PostGIS",
-    "Redis",
-    "MongoDB",
-    "Elasticsearch",
-    "Supabase",
-    "Celery",
-    "Asterisk",
-    "Kamailio",
-    "SIP",
-    "ISUP",
-    "WebRTC",
-    "IVR",
-    "Wireshark",
-    "OpenAI API",
-    "Claude Code",
-    "NVIDIA Riva/NIM",
-    "Whisper",
-    "Silero VAD",
-    "Pipecat",
-    "LiveKit",
-    "LiteLLM",
-    "PyTorch",
-    "LightGBM",
-    "Docker",
-    "Kubernetes/K3s",
-    "Terraform",
-    "Ansible",
-    "GitHub Actions",
-    "Nginx",
-    "Prometheus",
-    "Grafana",
-    "AWS",
-    "Hetzner",
-    "Linux",
-    "OWASP Top 10",
-    "WebAuthn"
+    "Languages: Python, JavaScript, TypeScript, Java, C, C++, Bash, SQL, Assembly",
+    "Backend & APIs: FastAPI, Django/DRF/Channels, Flask, NestJS, Node/Express, Spring Boot, REST, WebSocket, GraphQL, Celery, BullMQ",
+    "Frontend: React 18, Next.js 14, Vue.js, Vite, Tailwind CSS, Radix UI, HTMX, Alpine.js, Leaflet, PWA (Workbox)",
+    "Databases: PostgreSQL, PostGIS, MySQL, MongoDB, SQLite, Redis, Elasticsearch, Supabase (RLS), Prisma, Drizzle, ChromaDB",
+    "VoIP & Telephony: Asterisk (AGI, AudioSocket), Kamailio, SIP, ISUP, RTP/RTCP, WebRTC, SIP trunking, IVR, GTD-5, DMS-100, IRIS, CGIS, Wireshark",
+    "AI, ML & Voice: OpenAI API, Claude / Claude Code, NVIDIA Riva/NIM/Nemotron, Qwen, LiteLLM, Whisper/Faster-Whisper, Silero VAD, Pipecat, LiveKit, FastRTC, PyTorch, LoRA, Transformers, LightGBM, scikit-learn, Pandas, Piper TTS",
+    "DevOps & Cloud: Docker, Kubernetes/K3s, Terraform, Ansible, GitHub Actions, GitLab CI/CD, Nginx, systemd, Prometheus, Grafana, Cloudflare Tunnel, AWS (EC2, S3, Lambda, VPC), Hetzner, Linux (Ubuntu, RHEL), WSL2",
+    "Security: OWASP Top 10, WebAuthn/passkeys, 2FA, CSRF/SSRF hardening, RLS, AES-256-GCM, scrypt/PBKDF2, gitleaks, Linux hardening, Wireshark",
+    "Testing & Tools: pytest, xUnit, Playwright, Git, ServiceNow, Lynx, SAP, MSD 365, TeamViewer, AnyDesk, Rescue, Outlook, Excel",
+    "Languages Spoken: English (C1+, professional B2B/B2C incl. Canadian clients) | Hindi (native)"
   ],
   "links": {
     "github": "https://github.com/sid200ok",
     "linkedin": "https://www.linkedin.com/in/sid200ok/",
     "email": "stjl093@gmail.com"
   },
-  "email": "stjl093@gmail.com"
+  "email": "stjl093@gmail.com",
+  "certifications": [
+    {
+      "title": "2024 Bootcamp: Generative AI + LLM App Development",
+      "issuer": "Udemy (Julio Colomer)",
+      "date": "Sep 2024",
+      "verify_url": "https://www.udemy.com/certificate/UC-e7b8f5bb-e79d-468b-b45e-d40c4c1d1173/"
+    },
+    {
+      "title": "Introduction to Cybersecurity",
+      "issuer": "Cisco",
+      "date": "Mar 2024",
+      "verify_url": "https://www.netacad.com/certificates/?issuanceId=727c4a4d-51fc-46fb-b348-26ad7df8f96d"
+    },
+    {
+      "title": "Getting Started with Cisco Packet Tracer",
+      "issuer": "Cisco Networking Academy",
+      "date": "2024",
+      "verify_url": "https://www.netacad.com/certificates/?issuanceId=68695a8e-3989-41a5-887e-6c56274188c8"
+    },
+    {
+      "title": "Pointers, Arrays, and Recursion",
+      "issuer": "Duke University (Coursera)",
+      "date": "Dec 2020",
+      "verify_url": "https://www.coursera.org/account/accomplishments/certificate/FSD7WZRCUZER"
+    },
+    {
+      "title": "The Bits and Bytes of Computer Networking",
+      "issuer": "Google (Coursera)",
+      "date": "Jul 2020",
+      "verify_url": "https://www.coursera.org/account/accomplishments/verify/ZAJQDBZC9HAE"
+    },
+    {
+      "title": "Writing, Running, and Fixing Code in C",
+      "issuer": "Duke University (Coursera)",
+      "date": "Jun 2020",
+      "verify_url": "https://www.coursera.org/account/accomplishments/verify/SNRUN2FEUWXX"
+    },
+    {
+      "title": "Technical Support Fundamentals",
+      "issuer": "Google (Coursera)",
+      "date": "May 2020",
+      "verify_url": "https://www.coursera.org/account/accomplishments/verify/P8BQYGFCSLRB"
+    },
+    {
+      "title": "Programming Fundamentals",
+      "issuer": "Duke University (Coursera)",
+      "date": "May 2020",
+      "verify_url": "https://www.coursera.org/account/accomplishments/verify/XQAUSXZHGC9K"
+    },
+    {
+      "title": "C Programming and Embedded Systems",
+      "issuer": "Acharya Institute of Technology (ECE)",
+      "date": "Jan 2017",
+      "verify_url": "https://media.licdn.com/dms/image/v2/C562DAQFnySie4MqQgA/profile-treasury-image-shrink_800_800/profile-treasury-image-shrink_800_800/0/1598822600684?e=1797494400&v=beta&t=LO5Iy9xnpoAENvcKiB6_okLtYzlKbQ-FK0-U0em2AWQ"
+    },
+    {
+      "title": "Conference Paper Presentation — ISCCS 2019",
+      "issuer": "AICTE-Sponsored International Conference",
+      "date": "Oct 2019",
+      "verify_url": "https://doi.org/10.29042/2020-10-2-232-237"
+    },
+    {
+      "title": "Commonwealth Bank Introduction to Software Engineering",
+      "issuer": "Forage",
+      "date": "September 1, 2026",
+      "verify_url": "https://www.theforage.com/completion-certificates/2sNmYuurxgpFYawco/wJMjCSKFhuj97x6F3_2sNmYuurxgpFYawco_6a8865cabe4748808e4c735e_1788285557629_completion_certificate.pdf"
+    },
+    {
+      "title": "Commonwealth Bank Software Engineering Job Simulation",
+      "issuer": "Forage",
+      "date": "September 1, 2026",
+      "verify_url": "https://www.theforage.com/completion-certificates/2sNmYuurxgpFYawco/wJMjCSKFhuj97x6F3_2sNmYuurxgpFYawco_6a8865cabe4748808e4c735e_1788285557629_completion_certificate.pdf"
+    },
+    {
+      "title": "Commonwealth Bank Software Engineering Job Simulation",
+      "issuer": "Forage",
+      "date": "September 18, 2026",
+      "verify_url": "https://www.theforage.com/completion-certificates/2sNmYuurxgpFYawco/xv8eSGu7nksKNiCQj_2sNmYuurxgpFYawco_6a8865cabe4748808e4c735e_1789702697129_completion_certificate.pdf"
+    },
+    {
+      "title": "Walmart USA Advanced Software Engineering Virtual Experience Program",
+      "issuer": "Forage",
+      "date": "September 20, 2026",
+      "verify_url": "https://www.theforage.com/completion-certificates/prBZoAihniNijyD6d/oX6f9BbCL9kJDJzfg_prBZoAihniNijyD6d_6a8865cabe4748808e4c735e_1789933357856_completion_certificate.pdf"
+    },
+    {
+      "title": "Blackbird Australia Software Engineering virtual experience program",
+      "issuer": "Forage",
+      "date": "September 29, 2026",
+      "verify_url": "https://www.theforage.com/completion-certificates/nWHPnWj8YqGJh5kQB/8XSySTLv68WYeFhke_nWHPnWj8YqGJh5kQB_6a8865cabe4748808e4c735e_1790651934027_completion_certificate.pdf"
+    }
+  ]
 }

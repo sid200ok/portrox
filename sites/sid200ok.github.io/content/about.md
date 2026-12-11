@@ -1,6 +1,6 @@
 ## Professional overview
 
-Full-Stack Developer and Independent Freelance Contractor who builds, deploys and runs whole products on Linux — from SIP packets and .pcap captures at the bottom to React frontends and Stripe billing at the top. I take products solo from an empty server to live internet traffic and stay accountable after launch: the person who built it is the person who fixes it, which keeps the architecture honest.
+Full-Stack Developer who works as an independent freelance contractor — building, deploying and running whole products on Linux, from SIP packets and .pcap captures at the bottom to React frontends and Stripe billing at the top. I take products solo from an empty server to live internet traffic and stay accountable after launch: the person who built it is the person who fixes it, which keeps the architecture honest.
 
 Career path: enterprise technical support at Concentrix from February 2021, then 3 years 8 months as a Network Associate at TELUS Digital keeping GTD-5 and DMS-100 carrier-grade telephony switches healthy for one of Canada's largest telecom providers. Since May 2025, independent remote contractor delivering production systems for clients in Switzerland, Germany and India — contracts measured in days delivered — on AWS, Hetzner Cloud and bare-metal Linux.
 

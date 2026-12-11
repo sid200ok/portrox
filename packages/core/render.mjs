@@ -163,7 +163,9 @@ export async function renderSite(siteDir, outDir) {
   const postsSection = posts.length ? '<section><div class="wrap"><h2>Posts</h2><div class="grid g3">' + posts.map(po => {
     if (po.kind === 'photo') {
       return '<article class="card"><img src="' + esc(B + po.src) + '" alt="' + esc(po.alt || po.title) + '" style="width:100%;border-radius:8px">'
-        + '<h3 style="margin:12px 0 4px">' + esc(po.title) + '</h3></article>';
+        + '<h3 style="margin:12px 0 4px">' + esc(po.title) + '</h3>'
+        + (po.caption ? '<p style="color:var(--dim);font-size:14px;margin:0">' + esc(po.caption) + '</p>' : '')
+        + '</article>';
     }
     // A WATCH CARD, not an iframe. An inline embed loads a third-party origin at
     // page load and breaks the zero-CDN invariant. The href is DERIVED from the
@@ -171,6 +173,7 @@ export async function renderSite(siteDir, outDir) {
     const href = po.provider === 'vimeo' ? 'https://vimeo.com/' + po.videoId : 'https://www.youtube.com/watch?v=' + po.videoId;
     return '<article class="card"><span class="pill acc">' + esc(po.provider) + '</span>'
       + '<h3 style="margin:10px 0 8px">' + esc(po.title) + '</h3>'
+      + (po.caption ? '<p style="color:var(--dim);font-size:14px;margin:0 0 10px">' + esc(po.caption) + '</p>' : '')
       + '<a class="btn btn-g" href="' + esc(href) + '" rel="noopener noreferrer" target="_blank">Watch</a></article>';
   }).join('') + '</div></div></section>' : '';
 
@@ -180,6 +183,7 @@ export async function renderSite(siteDir, outDir) {
       + '<div class="prose" style="margin:0 auto;text-align:left">' + md(txt(join(siteDir,'content/intro.md'), '# ' + name)) + '</div>'
       + '<div class="row" style="margin-top:26px"><a class="btn btn-p" href="' + B + 'book.html">' + svg('cal') + ' Book a call</a>'
       + '<a class="btn btn-g" href="' + B + 'about.html">About me</a></div></div></section>'
+      + postsSection
       + (proj.length ? '<section class="alt"><div class="wrap"><h2>Selected work</h2><div class="grid g3">'
         + proj.slice(0,6).map(p => '<article class="card"><h3>' + esc(p.title) + '</h3><p>' + esc(p.summary) + '</p>'
           + '<div class="tags">' + (p.stack||[]).map(t => '<span class="tag">' + esc(t) + '</span>').join('') + '</div>'
@@ -192,8 +196,7 @@ export async function renderSite(siteDir, outDir) {
       + '<label class="field"><span>Message</span><textarea name="message" required maxlength="5000" rows="5"></textarea></label>'
       + '<input class="hp" name="honeypot" tabindex="-1" autocomplete="off" aria-hidden="true">'
       + '<button class="btn btn-p" type="submit" style="width:100%">' + svg('mail') + ' Send message</button>'
-      + '<p class="status" data-status role="status" aria-live="polite"></p></form></div></div></section>'
-      + postsSection });
+      + '<p class="status" data-status role="status" aria-live="polite"></p></form></div></div></section>' });
 
   const avatar = profile.avatar ? B + 'assets/media/' + profile.avatar : '';
   pages['about.html'] = layout({ title:'About — ' + name, desc: aboutDesc(), active:'about',

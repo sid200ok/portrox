@@ -130,6 +130,10 @@ console.log('\n-- a post RENDERS, and no third-party origin loads at page load -
       const html = FS.readFileSync(join(out, 'index.html'), 'utf8');
       const about = FS.readFileSync(join(out, 'about.html'), 'utf8');
       t('the Posts section renders on HOME', html.includes('>Posts<'));
+      // POSITION, not just presence. The owner wants posts below the intro, not
+      // buried under the contact form at the very bottom.
+      const iPosts = html.indexOf('>Posts<'), iContact = html.indexOf('data-status');
+      t('posts sit ABOVE the contact form, below the intro', iPosts > 0 && iContact > 0 && iPosts < iContact);
       t('the Posts section is NOT on About', !about.includes('>Posts<'));
       t('the watch link is derived from the validated id', html.includes('https://www.youtube.com/watch?v=dQw4w9WgXcQ'));
       t('no iframe: zero CDN holds at page load', !/<iframe/i.test(html));

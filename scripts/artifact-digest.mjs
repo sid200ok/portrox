@@ -23,11 +23,16 @@ const DERIVED = /assets[\\/]covers[\\/]og-card\.png$/;
 // Including it moved the digest on every write even when the final bytes were
 // identical - edit a file, revert it, and acceptance expired for nothing.
 const HISTORY = /[\\/]\.content-history[\\/]/;
+// A .bak file is PATCH DEBRIS, not artifact. Including it meant creating a backup
+// moved the digest and deleting it moved it again, so acceptance expired on
+// cleanup rather than on a change to what a human checked. Same class as the
+// archive exclusion above; this is the filter that was missing.
+const DEBRIS = /\.bak(\.|$)/;
 
 function walk(p, out) {
   let st; try { st = statSync(p); } catch { return out; }
   if (st.isDirectory()) { for (const n of readdirSync(p).sort()) walk(join(p, n), out); }
-  else if (!DERIVED.test(p) && !HISTORY.test(p)) out.push(p);
+  else if (!DERIVED.test(p) && !HISTORY.test(p) && !DEBRIS.test(p)) out.push(p);
   return out;
 }
 

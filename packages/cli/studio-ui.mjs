@@ -1033,7 +1033,12 @@ function vPosts(){
     +'<div class="field"><label>Id (lowercase, dashes)</label><input class="inp" id="ps-id" placeholder="my-first-post"></div>'
     +'<div class="field"><label>Title</label><input class="inp" id="ps-title" placeholder="What is it"></div>'
     +'<div class="field"><label>Video URL, or media file name</label><input class="inp" id="ps-src" placeholder="https://youtu.be/... or photo.png"></div>'
+    +'<div class="field"><label>Caption (optional, 300 chars)</label><input class="inp" id="ps-caption" maxlength="300" placeholder="Say something about it"></div>'
     +'</div><div class="row wrap"><button class="btn pri" data-act="psadd">Add post</button></div>'
+    +'<div class="hr"></div><p class="desc">Or upload a photo and post it in one step. The file goes through the media store - magic bytes, size cap, no SVG - then becomes a photo post.</p>'
+    +'<div class="grid g2"><div class="field"><label>Image file</label><input class="inp" type="file" id="ps-file" accept=".png,.jpg,.jpeg,.webp,.gif,.avif"></div>'
+    +'<div class="field"><label>Alt text</label><input class="inp" id="ps-alt" placeholder="Describe the image"></div></div>'
+    +'<div class="row wrap"><button class="btn" data-act="psup">Upload and post</button></div>'
     +(P.posts&&P.posts.length?'<div class="tblwrap" style="margin-top:14px"><table><thead><tr><th>Post</th><th>Kind</th><th>Source</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<p class="note" style="margin-top:12px">No posts loaded.</p>')
     +'<p class="note">Adding or removing does not rebuild. Use Build, then Publish, to ship it.</p>'
     +'</div>';
@@ -1066,6 +1071,28 @@ function bind(){
 
 /* ---------- actions ---------- */
 function act(a,id,btn){
+  if(a==='psup'){
+    S.ps=S.ps||{};var sel=$('ps-site');if(sel)S.ps.site=sel.value;S.ps.err='';
+    var sid=S.ps.site||(S.sites[0]&&S.sites[0].id);
+    var el=$('ps-file');
+    if(!sid){toast('No site','err');return}
+    if(!el||!el.files||!el.files[0]){toast('Choose an image first','err');return}
+    var pid=$('ps-id').value.trim(),ttl=$('ps-title').value.trim();
+    if(!pid||!ttl){toast('Fill Id and Title first','err');return}
+    var f=el.files[0],rd=new FileReader();
+    rd.onload=function(){
+      var b64=String(rd.result).split(',')[1]||'';
+      logline('uploading '+f.name+' …');
+      api('/api/media/upload',{site:sid,name:f.name,data:b64,alt:$('ps-alt').value})
+        .then(function(j){
+          return api('/api/posts/add',{site:sid,post:{id:pid,kind:'photo',title:ttl,caption:$('ps-caption').value.trim(),alt:$('ps-alt').value,src:'assets/media/'+j.name}});
+        })
+        .then(function(){toast('Uploaded and posted','ok');logline('uploaded and posted '+pid,'ok');
+          return api('/api/posts/'+encodeURIComponent(sid)).then(function(k){S.ps.posts=k.posts;render()})})
+        .catch(function(x){S.ps.err=x.message;logline('upload/post FAILED: '+x.message,'err');render()});
+    };
+    rd.onerror=function(){toast('Could not read the file','err')};
+    rd.readAsDataURL(f);return}
   if(a==='psload'||a==='psadd'||a==='psdel'){
     S.ps=S.ps||{};var sel=$('ps-site');if(sel)S.ps.site=sel.value;S.ps.err='';
     var sid=S.ps.site||(S.sites[0]&&S.sites[0].id);
@@ -1078,7 +1105,7 @@ function act(a,id,btn){
         .catch(function(x){S.ps.err=x.message;render()});
     }
     var kind=$('ps-kind').value,src=$('ps-src').value.trim();
-    var body={site:sid,post:{id:$('ps-id').value.trim(),kind:kind,title:$('ps-title').value.trim()}};
+    var body={site:sid,post:{id:$('ps-id').value.trim(),kind:kind,title:$('ps-title').value.trim(),caption:$('ps-caption').value.trim()}};
     if(kind==='video')body.post.url=src;
     else body.post.src=src.indexOf('assets/media/')===0?src:'assets/media/'+src;
     logline('adding post '+body.post.id+' …');

@@ -1,37 +1,289 @@
 [
   {
-    "title": "VoIP and PBX Architecture",
-    "description": "Asterisk/Kamailio deployment from bare metal up: SIP trunking, multilingual IVR, Python AGI routing, Kamailio SIP load balancing and multi-tenant PBX admin panels.",
-    "price": "From $2,500",
+    "title": "Full-Stack Web Application Development",
+    "description": "End-to-end product builds: FastAPI/Django/NestJS backends, React 18/Next.js 14 frontends, PostgreSQL schemas, auth and billing — solo from empty server to live traffic. Typical timeline: 6–16 weeks.",
+    "price": "$15/hour",
     "deliverables": [
-      "PBX install and Linux hardening",
-      "SIP trunk and call routing",
-      "Multilingual IVR / AGI logic",
-      "Admin panel and handover"
+      "Architecture and database schema",
+      "Backend APIs and frontend UI",
+      "Auth, billing and admin flows",
+      "Deployment, docs and handover"
+    ],
+    "payment_url": ""
+  },
+  {
+    "title": "Backend & API Development",
+    "description": "REST, WebSocket and GraphQL APIs in FastAPI, Django/DRF, NestJS, Node/Express or Spring Boot, with Celery/BullMQ queues and lease-based durable workers. Typical timeline: 1–4 weeks.",
+    "price": "$15/hour",
+    "deliverables": [
+      "API design and OpenAPI docs",
+      "Queues, workers and retries",
+      "Test suite (pytest/xUnit)",
+      "Deployment and runbook"
+    ],
+    "payment_url": ""
+  },
+  {
+    "title": "Frontend & PWA Development",
+    "description": "React 18, Next.js 14 and Vue.js with strict TypeScript, Tailwind CSS and Radix UI; installable PWAs with offline shells, Leaflet maps and HTMX/Alpine.js. Typical timeline: 1–3 weeks.",
+    "price": "$15/hour",
+    "deliverables": [
+      "Responsive UI components",
+      "PWA offline shell and install",
+      "State, routing and API wiring",
+      "Playwright smoke tests"
+    ],
+    "payment_url": ""
+  },
+  {
+    "title": "Python & Bash Automation",
+    "description": "Installers, lifecycle CLIs, systemd units, deployment and release scripts, backup/restore tooling and CI verification gates. Typical timeline: 1–5 days.",
+    "price": "$15/hour",
+    "deliverables": [
+      "Automation scripts with logging",
+      "systemd units and timers",
+      "Backup/restore with proof",
+      "One-command install and docs"
+    ],
+    "payment_url": ""
+  },
+  {
+    "title": "Systems & Embedded C/C++",
+    "description": "C/C++ and assembly-level development with Renesas RL78 and MSP430 embedded foundations; published MSP430 researcher. Typical timeline: 1–3 weeks.",
+    "price": "$15/hour",
+    "deliverables": [
+      "Firmware/driver implementation",
+      "Peripheral interfacing",
+      "Test and debug reports",
+      "Build toolchain and docs"
     ],
     "payment_url": ""
   },
   {
     "title": "AI Voice Agent Development",
-    "description": "Real-time STT/TTS/LLM pipelines (Whisper/Faster-Whisper, Silero VAD, Pipecat, LiveKit, FastRTC, NVIDIA Riva/NIM) wired into Asterisk AudioSocket or WebRTC, with document-grounded RAG.",
-    "price": "From $4,000",
+    "description": "Real-time phone and web voice agents: Asterisk AudioSocket or WebRTC bridged to STT/LLM/TTS via Pipecat, LiveKit, FastRTC or NVIDIA Riva/NIM. 30-day telephony bridge delivered. Typical timeline: 2–6 weeks.",
+    "price": "$15/hour",
     "deliverables": [
-      "Voice pipeline design (FFmpeg → VAD → Whisper)",
-      "LLM and tool orchestration",
-      "Telephony / WebRTC integration",
-      "Latency tuning and handover"
+      "Voice pipeline (VAD, STT, LLM, TTS)",
+      "Telephony/WebRTC integration",
+      "Barge-in and latency tuning",
+      "Deployment and handover"
     ],
     "payment_url": ""
   },
   {
-    "title": "Full-Stack SaaS Build",
-    "description": "FastAPI/Django/NestJS + React/Next.js + PostgreSQL with multi-tenant auth (WebAuthn, RLS), Docker/K3s deployment, CI/CD and Prometheus/Grafana monitoring.",
-    "price": "From $8,000",
+    "title": "Speech-to-Text Pipeline Engineering",
+    "description": "FFmpeg, Silero VAD and Whisper/Faster-Whisper pipelines for live mic, file upload and APIs; TranStream runs ~22–45x real time on CPU with crash-recovering job queues. Typical timeline: 1–3 weeks.",
+    "price": "$15/hour",
     "deliverables": [
-      "Architecture and schema",
-      "Backend, frontend and queues",
-      "CI/CD and IaC (Terraform/Ansible)",
-      "Observability, hardening and runbook"
+      "ASR pipeline with VAD",
+      "Durable job queue and retries",
+      "Rate-limited public API",
+      "Benchmarks and runbook"
+    ],
+    "payment_url": ""
+  },
+  {
+    "title": "RAG & Document-Grounded Chatbots",
+    "description": "Chat over your documents with semantic search, citations and per-user retrieval (OpenAI API, PostgreSQL/Elasticsearch); text+voice document portal delivered in 4 months. Typical timeline: 2–6 weeks.",
+    "price": "$15/hour",
+    "deliverables": [
+      "Ingestion and chunking",
+      "Retrieval with grounded answers",
+      "Eval set and cost controls",
+      "Deployed chat UI/API"
+    ],
+    "payment_url": ""
+  },
+  {
+    "title": "LLM Apps, Agents & Proxy Infrastructure",
+    "description": "Agentic tooling with ReAct loops, Tree-sitter codebase indexing and semantic caching; LiteLLM/Nginx proxies with multi-model failover and token-bucket rate limiting. Typical timeline: 1–4 weeks.",
+    "price": "$15/hour",
+    "deliverables": [
+      "Agent and tool orchestration",
+      "Semantic cache with cost report",
+      "Failover proxy and throttling",
+      "CLI/TUI or API with docs"
+    ],
+    "payment_url": ""
+  },
+  {
+    "title": "Classical ML & Data Pipelines",
+    "description": "LightGBM/scikit-learn models on your tabular data (48K+ row freight-rate regressor delivered) and Pandas pipelines from ingestion to serving. Typical timeline: 1–3 weeks.",
+    "price": "$15/hour",
+    "deliverables": [
+      "Data validation wizard",
+      "Trained model with metrics",
+      "Serving API",
+      "Retraining runbook"
+    ],
+    "payment_url": ""
+  },
+  {
+    "title": "Local LLM Deployment & Fine-Tuning",
+    "description": "Self-hosted LLMs with PyTorch/Transformers and LoRA fine-tuning; NVIDIA NIM/Nemotron, Qwen and Claude Code integration. Typical timeline: 3–10 days.",
+    "price": "$15/hour",
+    "deliverables": [
+      "Model serving setup",
+      "LoRA fine-tune and eval",
+      "GPU/CPU sizing report",
+      "Access control and docs"
+    ],
+    "payment_url": ""
+  },
+  {
+    "title": "AI Model Evaluation, RLHF & Coding-AI Review",
+    "description": "LLM response rating, coding-task review, red-teaming and safety evaluation from an experienced AI-model evaluator; GenAI + LLM bootcamp certified. Typical timeline: ongoing hourly blocks or 1–4 week sprints.",
+    "price": "$15/hour",
+    "deliverables": [
+      "Rated/annotated task batches",
+      "Code review verdicts",
+      "Red-team findings",
+      "Quality summary report"
+    ],
+    "payment_url": ""
+  },
+  {
+    "title": "VoIP & PBX Architecture",
+    "description": "Asterisk/Kamailio from bare metal: SIP trunking, softphones, voicemail, multilingual IVR, Python AGI and admin panels — 45- and 51-day production deliveries. Typical timeline: 4–8 weeks.",
+    "price": "$15/hour",
+    "deliverables": [
+      "PBX install and hardening",
+      "SIP trunks and call routing",
+      "IVR/AGI and admin panel",
+      "Docs and handover"
+    ],
+    "payment_url": ""
+  },
+  {
+    "title": "SIP Troubleshooting & Call-Quality Analysis",
+    "description": "Protocol-level fault isolation with Wireshark/.pcap, IRIS and CGIS across SIP, ISUP and RTP/RTCP — 3 yrs 8 mo on GTD-5/DMS-100 carrier switches. Typical timeline: 1–5 days per incident.",
+    "price": "$15/hour",
+    "deliverables": [
+      "Call traces and pcap analysis",
+      "Root-cause report",
+      "Fix or escalation plan",
+      "Prevention checklist"
+    ],
+    "payment_url": ""
+  },
+  {
+    "title": "Multilingual IVR & Contact-Centre Flows",
+    "description": "Language-detection IVR, prompt playback, queueing and routing logic on Asterisk/Kamailio with Python AGI. Typical timeline: 3–10 days.",
+    "price": "$15/hour",
+    "deliverables": [
+      "IVR tree and prompts",
+      "Language detection logic",
+      "Queue and routing rules",
+      "Test call matrix"
+    ],
+    "payment_url": ""
+  },
+  {
+    "title": "Kamailio SIP Load Balancing & Scaling",
+    "description": "Kamailio SIP proxies and load balancers over Asterisk back-ends with unified extension provisioning; Nginx throttling and failover. Typical timeline: 3–7 days.",
+    "price": "$15/hour",
+    "deliverables": [
+      "Kamailio proxy config",
+      "Health checks and failover",
+      "Load test results",
+      "Scaling runbook"
+    ],
+    "payment_url": ""
+  },
+  {
+    "title": "DevOps & CI/CD Setup",
+    "description": "Docker/Compose, Kubernetes/K3s, Terraform and Ansible; GitHub Actions (incl. self-hosted runners) and GitLab CI with verification gates. Typical timeline: 2–10 days.",
+    "price": "$15/hour",
+    "deliverables": [
+      "Containerized builds",
+      "CI/CD with test gates",
+      "IaC for environments",
+      "Release/rollback scripts"
+    ],
+    "payment_url": ""
+  },
+  {
+    "title": "Cloud Deployment & Migration",
+    "description": "AWS (EC2, S3, Lambda, VPC), Hetzner Cloud and bare-metal Linux; zero-to-production deploys with Cloudflare Tunnel and systemd. Typical timeline: 3–10 days.",
+    "price": "$15/hour",
+    "deliverables": [
+      "Provisioned infrastructure",
+      "Deployed app with TLS",
+      "DNS/tunnel configuration",
+      "Cost and ops notes"
+    ],
+    "payment_url": ""
+  },
+  {
+    "title": "Linux SysAdmin & Server Hardening",
+    "description": "Ubuntu/RHEL administration: users/permissions, network config, systemd services, encrypted backups with proven restore and MPS memory-pressure protection. Typical timeline: 2–7 days.",
+    "price": "$15/hour",
+    "deliverables": [
+      "Hardening baseline",
+      "Backup and restore proof",
+      "systemd service setup",
+      "Ops documentation"
+    ],
+    "payment_url": ""
+  },
+  {
+    "title": "Observability & Load Balancing",
+    "description": "Prometheus/Grafana dashboards, Nginx throttling and failover, token-bucket rate limiting and queue automation. Typical timeline: 2–5 days.",
+    "price": "$15/hour",
+    "deliverables": [
+      "Metrics and dashboards",
+      "Alert rules",
+      "Rate limits and failover",
+      "Load test report"
+    ],
+    "payment_url": ""
+  },
+  {
+    "title": "Web Application Security Testing",
+    "description": "Authorized OWASP Top 10 attack-and-defense testing: CSRF/SSRF/path traversal, auth/passkey/RLS review and gitleaks secret scanning; Cisco cybersecurity certified. Typical timeline: 3–10 days.",
+    "price": "$15/hour",
+    "deliverables": [
+      "Scope and authorization sign-off",
+      "Findings with reproduction",
+      "Fix recommendations",
+      "Retest after fixes"
+    ],
+    "payment_url": ""
+  },
+  {
+    "title": "Security Hardening & Crypto Review",
+    "description": "WebAuthn passkeys with 2FA, row-level security, AES-256-GCM encryption, scrypt/PBKDF2/SHA-256 usage review and Linux hardening. Typical timeline: 1–5 days.",
+    "price": "$15/hour",
+    "deliverables": [
+      "Auth and RLS review",
+      "Crypto usage audit",
+      "Secret-scan setup",
+      "Hardening patch list"
+    ],
+    "payment_url": ""
+  },
+  {
+    "title": "Technical Support L1–L3 & Incident RCA",
+    "description": "Full incident lifecycle, escalation and RCA documentation (ServiceNow, Lynx, SAP, MSD 365) with live remote diagnostics; English C1+ and native Hindi. Typical timeline: 1–3 days per incident or ongoing blocks.",
+    "price": "$15/hour",
+    "deliverables": [
+      "Diagnosis and resolution",
+      "RCA documentation",
+      "Escalation handling",
+      "Knowledge-base notes"
+    ],
+    "payment_url": ""
+  },
+  {
+    "title": "Voice NOC & Telephony Monitoring",
+    "description": "Ongoing SIP/trunk monitoring, fault triage and carrier-style incident handling for VoIP platforms, backed by 3 yrs 8 mo of carrier NOC work. Typical timeline: weekly hour blocks.",
+    "price": "$15/hour",
+    "deliverables": [
+      "Monitoring and alerting",
+      "Incident triage and RCA",
+      "Trunk health reports",
+      "On-call hour blocks"
     ],
     "payment_url": ""
   }
