@@ -206,7 +206,18 @@ export async function renderSite(siteDir, outDir) {
       + '<p class="lede" style="margin:0 0 10px;text-align:left">' + esc(profile.headline) + '</p>'
       + '<p class="org">' + esc(profile.location) + (profile.hourly_rate ? ' · <span class="rate">' + esc(profile.hourly_rate) + '</span>' : '') + '</p>'
       + (cfg.flags && cfg.flags.available_for_hire ? '<span class="avail">Available for hire</span>' : '')
-      + '<div class="tags" style="margin-top:14px">' + (profile.skills||[]).map(s => '<span class="tag">' + esc(s) + '</span>').join('') + '</div>'
+      + '<div class="tags" style="margin-top:14px">' + (profile.skills||[]).map(s => {
+          // A skill is either an ATOM ("Python") or a CATEGORY LINE
+          // ("Languages: Python, Java, ..."). 52 atoms became 10 category lines
+          // up to 224 chars, and a 224-char pill is a paragraph in a chip. Long
+          // lines render as a labelled row. No comma splitting: a line like
+          // "English (C1+, professional ...)" would break on the inner comma.
+          const t = String(s), i = t.indexOf(': ');
+          if (t.length > 60 && i > 0) {
+            return '<div class="skillline"><b>' + esc(t.slice(0, i)) + '</b> ' + esc(t.slice(i + 2)) + '</div>';
+          }
+          return '<span class="tag">' + esc(t) + '</span>';
+        }).join('') + '</div>'
       + '<!--PORTROX_LINKS--><div class="row" style="justify-content:flex-start;margin-top:16px">'
       + Object.entries(profile.links||{}).filter(([,v]) => typeof v === 'string' && v.length > 0).map(([k,v]) => {
           const href = k === 'email' ? 'mailto:' + v : v;

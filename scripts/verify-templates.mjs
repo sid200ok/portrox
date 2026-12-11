@@ -129,6 +129,12 @@ if (wrap) {
   /clamp\(/.test(wrap[1]) ? ok('gutters are responsive') : fail('gutters are fixed');
 }
 /main p,main li\{max-width:\d+ch\}/.test(css) ? ok('prose has a measure cap') : fail('prose is uncapped - full-bleed would produce unreadable line lengths');
+// A 224-character skill rendered as a chip is a paragraph in a pill. Long
+// category lines must render as labelled rows, and chips must be capped.
+/\.tags \.skillline\{/.test(css) ? ok('long skills have a row style') : fail('no skillline style - long skills render as chips');
+/\.tag\{max-width:100%;white-space:normal\}/.test(css) ? ok('chips are capped and can wrap') : fail('chips are uncapped or nowrap');
+const rnd = readFileSync('packages/core/render.mjs', 'utf8');
+rnd.includes('t.length > 60 && i > 0') ? ok('the renderer splits atoms from category lines') : fail('the renderer chips every skill regardless of length');
 
 note('identity and contrast are measured on the RESOLVED set, with live overrides present.');
 note('a template is data: no raw CSS, no external origin, no runtime dependency.');

@@ -76,3 +76,10 @@ footer{border-top:1px solid var(--line);padding:30px 0;color:var(--dim);font-siz
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}html{scroll-behavior:auto}}
 
 /* One layout, many palettes: every colour comes from a token. */
+
+/* A category line is not a chip. Long skills render as a labelled row so a
+   224-character line reads as prose instead of overflowing a pill. Chips are
+   still capped and allowed to wrap, so a medium-length atom cannot overflow. */
+.tags .skillline{flex:1 1 100%;font-size:13px;color:var(--dim);line-height:1.6}
+.tags .skillline b{color:var(--fg);font-weight:600}
+.tag{max-width:100%;white-space:normal}
