@@ -51,6 +51,35 @@ try {
   const app = pages.app;
   for (const id of ['view', 'ttl', 'crumb', 'navtoggle', 'scrim', 'sb', 'secwarn', 'sync', 'refresh', 'signout', 'fixcreds', 'toasts', 'modalroot'])
     app.includes('id="' + id + '"') ? ok('app has #' + id) : fail('app missing #' + id);
+// PRESENCE CANNOT SEE SHADOWING. The chat handler reused a==='aiclear' and sat
+// above the provider's Clear provider branch, so a destructive action became
+// unreachable while this gate passed on the string being present. Assert that the
+// chat branch claims NONE of the provider's action names.
+{
+  const m = /if\(a==='aichatload'[^)]*\)/.exec(app);
+  if (!m) fail('the chat handler condition is missing');
+  else {
+    const claimed = m[0];
+    const provider = ['aiclear', 'aisave', 'aivalidate', 'aiselect', 'aitest', 'aitasks'];
+    const stolen = provider.filter(x => claimed.includes("'" + x + "'"));
+    stolen.length ? fail('the chat handler shadows provider actions: ' + stolen.join(', '))
+                  : ok('the chat handler claims no provider action');
+  }
+  // OCCURRENCES ARE NOT HANDLERS. One handler names an action twice: in its
+  // dispatch condition and in its inner branch. Counting matches reported two
+  // handlers where there was one. Count TOP-LEVEL conditions inside act() - the
+  // codebase indents handler conditions two spaces and inner branches four - and
+  // print what was found, not a bare number.
+  const ai = app.indexOf('function act(a,id,btn){');
+  const actBody = ai < 0 ? '' : app.slice(ai);
+  const conds = (actBody.match(/^  if\(a===[^\n]*/gm) || []);
+  const claimers = conds.filter(c => c.includes("'aiclear'"));
+  claimers.length === 1
+    ? ok('exactly one top-level handler claims aiclear: ' + claimers[0].trim().slice(0, 70))
+    : fail(claimers.length + ' top-level handlers claim aiclear: ' + claimers.map(c => c.trim().slice(0, 50)).join(' | '));
+  app.includes('S.chat') ? ok('the chat has its own state object') : fail('the chat writes onto the provider state');
+}
+
   for (const r of ['dashboard', 'studio', 'posts', 'ai', 'settings', 'about']) {
     app.includes('data-nav="' + r + '"') ? ok('nav item ' + r) : fail('nav item ' + r + ' missing');
     app.includes('function v' + r.charAt(0).toUpperCase() + r.slice(1)) ? ok('view builder v' + r) : fail('view builder v' + r + ' missing');
