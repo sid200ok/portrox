@@ -69,7 +69,12 @@ export function validatePost(o, repo, siteId) {
   } else {
     const src = String(o.src || '');
     if (!/^assets\/media\/[A-Za-z0-9._-]+$/.test(src)) throw new PostError('a photo must reference assets/media/<name> - a remote image would break zero-CDN');
-    if (repo && siteId && !existsSync(join(repo, 'sites', String(siteId), src))) throw new PostError('no such media file: ' + src);
+    // src is the PUBLISHED path (assets/media/<name>). The SOURCE layout is
+    // assets/<name>: render copies sites/<id>/assets/ into dist/assets/media/.
+    // Checking the published path against the source tree could never find the
+    // file, and moving the file to satisfy it doubled the prefix and 404'd.
+    const name = src.split('/').pop();
+    if (repo && siteId && !existsSync(join(repo, 'sites', String(siteId), 'assets', name))) throw new PostError('no such media file: ' + name + ' (expected at sites/' + siteId + '/assets/)');
     out.src = src;
   }
   return out;

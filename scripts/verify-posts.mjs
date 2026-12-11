@@ -141,9 +141,28 @@ console.log('\n-- a post RENDERS, and no third-party origin loads at page load -
 
       // The video path was proven; the PHOTO path, the caption and the alt were
       // not. A control nobody asserts is a control that silently rots.
-      const mediaDir = join(box, 'sites', id, 'assets', 'media');
-      const imgs = FS.existsSync(mediaDir) ? FS.readdirSync(mediaDir).filter(n => /\.(png|jpe?g|webp|gif|avif)$/i.test(n)) : [];
-      if (!imgs.length) console.log('NOTE no local image in the scratch copy - photo render proof skipped');
+      // A SKIP IS NOT A PASS. The first version printed NOTE and exited 0, so the
+      // gate reported OK while the photo path went unproven - the exact failure it
+      // was added to prevent. Absence of a fixture is a FAILURE, not a note.
+      // Search RECURSIVELY: media may sit in kind subdirectories, and a top-level
+      // readdir filtered by extension returns only directories.
+      const mediaRoot = join(box, 'sites', id, 'assets');
+      const found = [];
+      const walkImg = (d, rel) => {
+        if (!FS.existsSync(d)) return;
+        for (const e of FS.readdirSync(d, { withFileTypes: true })) {
+          const r = rel ? rel + '/' + e.name : e.name;
+          if (e.isDirectory()) walkImg(join(d, e.name), r);
+          else if (/\.(png|jpe?g|webp|gif|avif)$/i.test(e.name)) found.push('assets/' + r);
+        }
+      };
+      walkImg(mediaRoot, '');
+      // validatePost admits assets/media/<name> only - no subdirectory - so pick a
+      // top-level file. If none exists, that is a real finding, not a skip.
+      // Top-level files of assets/ are the SOURCE media. src is the published
+      // path, built from the bare name - not from a path that already has it.
+      const imgs = found.filter(f => /^assets\/[A-Za-z0-9._-]+$/.test(f)).map(f => f.slice('assets/'.length));
+      if (!imgs.length) fail('no top-level image under assets/media - the photo path CANNOT be proven (found ' + found.length + ' image(s) elsewhere: ' + found.slice(0, 3).join(', ') + ')');
       else {
         P.addPost(box, id, { id: 'zz-photo-probe', kind: 'photo', title: 'Photo probe', caption: 'A caption with <b>stripped</b> markup', alt: 'Alt text here', src: 'assets/media/' + imgs[0] });
         const out2 = join(box, 'out2');
