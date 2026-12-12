@@ -11,7 +11,7 @@ import * as GH from '../packages/cli/github-ops.mjs';
 
 const FIX = process.argv.includes('--fix');
 const st = await GH.authStatus();
-if (st.connected === false) { console.log('NOTE GitHub not connected - skipping'); process.exit(0); }
+if (st.connected === false) { console.log('FAIL GitHub not connected - the handle check is a publish precondition, not optional'); process.exit(1); }
 const login = st.login;
 console.log('authenticated handle: ' + login);
 let bad = 0;

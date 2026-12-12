@@ -17,11 +17,11 @@ const WRITE = process.argv.includes('--write');
 const argRepo = process.argv.slice(2).find(a => !a.startsWith('--'));
 
 const st = await GH.authStatus();
-if (st.installed === false) { note('gh CLI not installed. Skipping (no verdict).'); process.exit(0); }
+if (st.installed === false) { console.log('FAIL gh CLI not installed - publish requires GitHub, so this is a failed precondition, not a skip'); process.exit(1); }
 console.log('gh source: ' + st.source + ' connected: ' + st.connected);
 if (st.connected === false) {
-  note('GitHub not connected — Studio → Settings → GitHub ops → Connect, or Use my WSL gh session. Skipping.');
-  process.exit(0);
+  console.log('FAIL GitHub not connected - publish requires it. Studio -> Settings -> GitHub ops -> Connect, or Use my WSL gh session.');
+  process.exit(1);
 }
 
 let who = null;
