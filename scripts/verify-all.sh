@@ -4,7 +4,13 @@ set -uo pipefail
 export PATH="$HOME/.local/bin:$PATH"
 cd "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-step(){ printf '\n=== %s ===\n' "$1"; }
+# Count EXECUTIONS, not lines in this file. The old summary grepped its own source
+# for 'step ', so it counted the live gate even when PORTROX_SKIP_LIVE skipped it,
+# and it counted shell preconditions as gates. A number read from text is not a
+# measurement of what ran.
+STEPS=0
+SKIPPED=0
+step(){ STEPS=$((STEPS+1)); printf '\n=== %s ===\n' "$1"; }
 stop(){ printf '\nBLOCKED: %s\n' "$1"; exit 1; }
 
 step "module syntax"
@@ -135,6 +141,7 @@ step "profile handle"
 node scripts/run-gate.mjs scripts/check-profile.mjs || stop "profile links do not match the authenticated GitHub handle"
 
 if [ "${PORTROX_SKIP_LIVE:-0}" = "1" ]; then
+  SKIPPED=$((SKIPPED+1))
   echo "NOTE live gate deferred to release.sh (runs after publish)"
 else
 step "live"
@@ -144,4 +151,5 @@ fi
 step "secrets"
 bash scripts/audit-secrets.sh || stop "secret audit failed"
 
-printf 'PORTROX SUITE VERIFIED (%s gates)\n' "$(grep -c '^[[:space:]]*step ' "$0" 2>/dev/null || echo '?')"
+printf 'PORTROX SUITE VERIFIED (%s steps executed, %s deferred)\n' "$STEPS" "$SKIPPED"
+[ "$SKIPPED" = "0" ] || printf 'NOTE a deferred step is NOT a verified step. release.sh runs the live gate after publish.\n'

@@ -62,6 +62,30 @@ for (const f of makers) {
   else ok(f + ' uses the Portrox base');
 }
 
+console.log('\n-- a gate must not exit 0 while skipping --');
+{
+  // This detector found NINE real skip-to-zero gates on its first run. They were
+  // executable if-statements, not comments. I called them false positives and
+  // deleted the detector to make this gate pass - silencing the findings instead
+  // of fixing them. The gates are now fail-closed and the detector is back.
+  // Needles are split so this file does not match its own source.
+  const SKIPWORD = new RegExp('sk' + 'ip', 'i');
+  const EXIT0 = 'process.' + 'exit(0)';
+  const gates = files.filter(f => /scripts\/(verify|check)-[^/]+\.mjs$/.test(f));
+  const offenders = [];
+  for (const f of gates) {
+    readFileSync(f, 'utf8').split('\n').forEach((l, i) => {
+      if (/^\s*(\/\/|\*|\/\*)/.test(l)) return;
+      if (!SKIPWORD.test(l)) return;
+      if (!codeOnly(l).includes(EXIT0)) return;
+      offenders.push(f + ':' + (i + 1) + '  ' + l.trim().slice(0, 80));
+    });
+  }
+  offenders.length
+    ? fail('a gate exits 0 while skipping: ' + offenders.join(' | '))
+    : ok(gates.length + ' gate script(s) never exit 0 on a skip line');
+}
+
 console.log('\n-- no patch debris is tracked --');
 const ls = spawnSync('git', ['ls-files'], { encoding: 'utf8' });
 const tracked = String(ls.stdout || '').split('\n').filter(Boolean);

@@ -22,7 +22,7 @@ import * as C from '../packages/cli/content-store.mjs';
 const REPO = process.cwd();
 const sites = existsSync('sites') ? readdirSync('sites') : [];
 const ID = sites.find(s => existsSync(join('sites', s, 'site.json')));
-if (!ID) { console.log('NOTE no sites - skipping'); process.exit(0); }
+if (!ID) { console.log('FAIL no sites - the creation boundary cannot be proven without one'); process.exit(1); }
 
 let bad = 0;
 const ok = m => console.log('OK   ' + m);

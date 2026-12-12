@@ -23,7 +23,7 @@ import * as AV from '../packages/core/availability.mjs';
 const ID = 'sid200ok.github.io';
 const c = loadConfig();
 const ref = c.supabase.default_project_ref;
-if (!ref || !c.supabase.access_token) { console.log('NOTE no project/token - skipping'); process.exit(0); }
+if (!ref || !c.supabase.access_token) { console.log('FAIL no default project or access token - this gate verifies a publish precondition, so an absent credential is a failure, not a skip'); process.exit(1); }
 const q = (sql, ro) => M.runQuery(accessToken(), ref, sql, ro ? { read_only: true } : undefined);
 const lit = s => '$px$' + String(s) + '$px$';
 

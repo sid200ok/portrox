@@ -28,7 +28,7 @@ const note = m => console.log('NOTE ' + m);
 
 const c = loadConfig();
 const ref = c.supabase.default_project_ref;
-if (!ref) { console.log('NOTE no default project - skipping'); process.exit(0); }
+if (!ref) { console.log('FAIL no default project - backup depth is a publish precondition, not optional'); process.exit(1); }
 
 const dir = join('backups', ref);
 if (!existsSync(dir)) { console.log('FAIL no local backup directory at ' + dir); process.exit(1); }

@@ -13,7 +13,7 @@ const PX_RULES = PX_AV.loadRules('sid200ok.github.io');
 
 const site = process.argv[2] || 'sid200ok.github.io';
 const c = loadConfig();
-if (!c.supabase.default_project_ref || !c.supabase.access_token) { console.log('NOTE no project/token - skipping'); process.exit(0); }
+if (!c.supabase.default_project_ref || !c.supabase.access_token) { console.log('FAIL no default project or access token - checkout is a publish precondition, not optional'); process.exit(1); }
 const pub = publicSupabaseFor(c.supabase.default_project_ref);
 let bad = 0;
 const ok = m => console.log('OK   ' + m);

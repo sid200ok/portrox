@@ -26,7 +26,7 @@ import * as M from '../packages/cli/supabase-mgmt.mjs';
 const ID = 'sid200ok.github.io';
 const c = loadConfig();
 const ref = c.supabase.default_project_ref;
-if (!ref || !c.supabase.access_token) { console.log('NOTE no project/token - skipping'); process.exit(0); }
+if (!ref || !c.supabase.access_token) { console.log('FAIL no default project or access token - this gate verifies a publish precondition, so an absent credential is a failure, not a skip'); process.exit(1); }
 const T = () => accessToken();
 const raw = (sql, ro) => M.runQuery(T(), ref, sql, ro ? { read_only: true } : undefined);
 const lit = s => { const v = String(s); if (v.includes('$px$')) throw new Error('quote tag in payload'); return '$px$' + v + '$px$'; };

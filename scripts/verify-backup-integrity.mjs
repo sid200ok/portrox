@@ -28,7 +28,7 @@ const note = m => console.log('NOTE ' + m);
 
 const c = loadConfig();
 const ref = c.supabase.default_project_ref;
-if (!ref || !c.supabase.access_token) { console.log('NOTE no project/token - skipping'); process.exit(0); }
+if (!ref || !c.supabase.access_token) { console.log('FAIL no default project or access token - this gate verifies a publish precondition, so an absent credential is a failure, not a skip'); process.exit(1); }
 
 const dir = join('backups', ref);
 if (!existsSync(dir)) { console.log('FAIL no local backup directory at ' + dir); process.exit(1); }
