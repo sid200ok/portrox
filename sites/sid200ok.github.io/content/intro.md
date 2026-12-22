@@ -11,5 +11,3 @@ These days, I spend most of my time teaching AI how to talk on the phone—wirin
 ## Thank You
 
 Based in Bihar, India · Remote worldwide. 24x7.
-
-[Get in touch](index.html#contact) or [book a call](book.html).

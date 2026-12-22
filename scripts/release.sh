@@ -150,6 +150,8 @@ git push origin main || die "git push failed - published, live and committed loc
 PUSHED="yes"
 
 echo "RELEASE OK (backup: $OFFSITE_STATE)"
-echo "DURABILITY: ONE COPY - backups are local to this machine only."
+echo "DURABILITY: this release wrote ONE local copy under backups/<ref>/."
+echo "A second copy exists only if you have synced one. Verify, do not assume:"
+echo "  node scripts/verify-second-copy.mjs --path <dir> [--cloud-synced]"
 echo "passphrase custody: $PP_CUSTODY"
 state

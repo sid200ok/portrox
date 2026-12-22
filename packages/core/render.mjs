@@ -135,6 +135,7 @@ export async function renderSite(siteDir, outDir) {
   rmSync(outDir, { recursive:true, force:true });
   mkdirSync(join(outDir,'assets'), { recursive:true });
   copyFileSync(join(CORE,'portrox.css'), join(outDir,'assets/portrox.css'));
+  copyFileSync(join(CORE,'posts.js'), join(outDir,'assets/posts.js'));
   const media = copyDir(join(siteDir,'assets'), join(outDir,'assets/media'));
 
   // Public payment options. Lazy optional import so core still renders when the
@@ -160,7 +161,7 @@ export async function renderSite(siteDir, outDir) {
   // declared after it would be in its temporal dead zone when index reads it.
   // Validated by the store on write; render escapes on output. No second path.
   const posts = (() => { try { const a = JSON.parse(txt(join(siteDir,'data/posts.json'),'[]')); return Array.isArray(a) ? a : []; } catch { return []; } })();
-  const postsSection = posts.length ? '<section><div class="wrap"><h2>Posts</h2><div class="grid g3">' + posts.map(po => {
+  const postsSection = posts.length ? '<section id="posts"><div class="wrap"><h2>Posts</h2><div class="grid g3">' + posts.map(po => {
     if (po.kind === 'photo') {
       return '<article class="card"><img src="' + esc(B + po.src) + '" alt="' + esc(po.alt || po.title) + '" style="width:100%;border-radius:8px">'
         + '<h3 style="margin:12px 0 4px">' + esc(po.title) + '</h3>'
@@ -177,12 +178,46 @@ export async function renderSite(siteDir, outDir) {
       + '<a class="btn btn-g" href="' + esc(href) + '" rel="noopener noreferrer" target="_blank">Watch</a></article>';
   }).join('') + '</div></div></section>' : '';
 
+  // The live window. Interval is user-settable via flags, clamped, default 10s.
+  // Rotation is in a SHIPPED script, never an inline handler.
+  const postSecs = (() => { const v = Number(cfg.flags && cfg.flags.posts_interval_seconds); return Number.isFinite(v) ? Math.min(120, Math.max(3, Math.round(v))) : 10; })();
+  const postSlides = posts.map((po, k) => {
+    const on = k === 0 ? ' is-on' : '';
+    const hid = k === 0 ? 'false' : 'true';
+    if (po.kind === 'photo') {
+      return '<figure class="postslide' + on + '" aria-hidden="' + hid + '">'
+        + '<img src="' + esc(B + po.src) + '" alt="' + esc(po.alt || po.title) + '">'
+        + '<h3>' + esc(po.title) + '</h3>'
+        + (po.caption ? '<p>' + esc(po.caption) + '</p>' : '') + '</figure>';
+    }
+    const href = po.provider === 'vimeo' ? 'https://vimeo.com/' + po.videoId : 'https://www.youtube.com/watch?v=' + po.videoId;
+    return '<figure class="postslide' + on + '" aria-hidden="' + hid + '">'
+      + '<span class="pill acc">' + esc(po.provider) + '</span>'
+      + '<h3>' + esc(po.title) + '</h3>'
+      + (po.caption ? '<p>' + esc(po.caption) + '</p>' : '')
+      + '<a class="btn btn-g" href="' + esc(href) + '" rel="noopener noreferrer" target="_blank">Watch</a></figure>';
+  }).join('');
+  const postWin = '<aside class="postwin" id="postwin" data-seconds="' + postSecs + '" aria-label="Latest posts">'
+    + (posts.length
+      ? '<div class="poststage">' + postSlides + '</div>'
+        + '<div class="postbar">'
+        + posts.map((po, k) => '<button class="postdot' + (k === 0 ? ' is-on' : '') + '" type="button" aria-label="Post ' + (k + 1) + '"></button>').join('')
+        + '<span class="note" data-postlive aria-live="polite">1 / ' + posts.length + '</span>'
+        + '<span class="postnav"><button class="btn sm" type="button" data-postprev aria-label="Previous post">Prev</button>'
+        + '<button class="btn sm" type="button" data-postnext aria-label="Next post">Next</button></span></div>'
+        + '<div class="postbar"><a class="btn btn-g" href="#posts">See all posts / timeline</a></div>'
+      : '<p class="postempty">No posts yet. Add one in the Studio under Posts.</p>')
+    + '</aside>';
+
   pages['index.html'] = layout({ title: (cfg.seo && cfg.seo.title) || name, desc: (cfg.seo && cfg.seo.description) || '', active:'home',
-    body: '<section class="hero"><div class="wrap">'
+    body: '<section class="hero"><div class="wrap hero-split">'
+      + '<div class="hero-left">'
       + (cfg.flags && cfg.flags.available_for_hire ? '<span class="pill"><i></i>Available for hire</span>' : '')
-      + '<div class="prose" style="margin:0 auto;text-align:left">' + md(txt(join(siteDir,'content/intro.md'), '# ' + name)) + '</div>'
+      + '<div class="prose" style="margin:0;text-align:left">' + md(txt(join(siteDir,'content/intro.md'), '# ' + name)) + '</div>'
       + '<div class="row" style="margin-top:26px"><a class="btn btn-p" href="' + B + 'book.html">' + svg('cal') + ' Book a call</a>'
-      + '<a class="btn btn-g" href="' + B + 'about.html">About me</a></div></div></section>'
+      + '<a class="btn btn-g" href="' + B + 'about.html">About me</a></div></div>'
+      + postWin
+      + '</div></section>'
       + postsSection
       + (proj.length ? '<section class="alt"><div class="wrap"><h2>Selected work</h2><div class="grid g3">'
         + proj.slice(0,6).map(p => '<article class="card"><h3>' + esc(p.title) + '</h3><p>' + esc(p.summary) + '</p>'
@@ -299,7 +334,13 @@ export async function renderSite(siteDir, outDir) {
     done_guard = true;
   }
   let bytes = 0;
-  for (const [n, html] of Object.entries(pages)) { writeFileSync(join(outDir,n), html); bytes += Buffer.byteLength(html); }
+  for (const [n, html] of Object.entries(pages)) {
+    // Only the page that HAS the window loads the script. No inline handler.
+    const out = html.includes('id="postwin"')
+      ? html.replace('</body>', '<script src="' + B + 'assets/posts.js"></script></body>')
+      : html;
+    writeFileSync(join(outDir,n), out); bytes += Buffer.byteLength(out);
+  }
   writeFileSync(join(outDir,'.nojekyll'), '');
   writeFileSync(join(outDir,'robots.txt'), 'User-agent: *\nAllow: /\n');
   writeFileSync(join(outDir,'404.html'), layout({ title:'Not found', desc:'', active:'', body:'<section><div class="wrap"><h1>404</h1><p class="lede">That page does not exist.</p><p><a class="btn btn-p" href="' + B + 'index.html">Go home</a></p></div></section>' }));

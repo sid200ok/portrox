@@ -89,9 +89,21 @@ const rel = read('scripts/release.sh');
 rel.includes('backup-offsite.mjs')
   ? fail('release.sh still invokes backup-offsite.mjs')
   : ok('release.sh never invokes the pusher');
-rel.includes('DURABILITY: ONE COPY')
-  ? ok('release summary states ONE COPY')
-  : fail('release summary hides durability');
+// ASSERT THE PROPERTY, NOT THE PHRASE. This grepped the literal 'DURABILITY: ONE
+// COPY', so making the banner MORE truthful - stating what this release did and
+// telling the operator to verify a second copy - tripped it. The property is: the
+// summary states durability, states the one copy it actually wrote, and does not
+// claim a copy it did not make.
+// The overclaim list is deliberately NARROW: the banner legitimately contains the
+// CONDITIONAL 'a second copy exists only if you have synced one', and a loose
+// pattern would flag that honest sentence as a claim.
+{
+  const states = /DURABILITY/.test(rel) && /ONE local copy|ONE COPY/.test(rel);
+  const overclaims = /TWO COPIES|second copy is verified|second copy is guaranteed/.test(rel);
+  states && !overclaims
+    ? ok('the summary states durability without claiming a copy it did not make')
+    : fail('release summary hides durability, or overclaims a second copy');
+}
 
 console.log('\n-- nothing else can reach the backup repo --');
 const ALLOW = new Set(['scripts/backup-offsite.mjs', 'scripts/verify-no-remote-backup.mjs']);

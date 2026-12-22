@@ -45,6 +45,8 @@ step "keepalive mechanism"
 node scripts/run-gate.mjs scripts/verify-keepalive.mjs || stop "project liveness is not guaranteed"
 step "posts"
 node scripts/run-gate.mjs scripts/verify-posts.mjs || stop "a post is unsafe"
+step "live posts window"
+node scripts/run-gate.mjs scripts/verify-postwin.mjs || stop "the live window does not rotate"
 
 step "public payment panel"
 node scripts/run-gate.mjs scripts/verify-pay-panel.mjs || stop "public payment panel leaks or misrenders"
