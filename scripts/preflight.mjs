@@ -21,7 +21,7 @@ const need = [
   'packages/cli/auth-store.mjs', 'packages/cli/studio-ui.mjs', 'packages/cli/db-bridge.mjs',
   'packages/cli/supabase-mgmt.mjs', 'packages/cli/github-ops.mjs', 'packages/cli/gh-bridge.mjs',
   'packages/cli/git-auth.mjs', 'packages/cli/sql-sanitize.mjs', 'scripts/verify-content-api.mjs', 'scripts/verify-content-create.mjs', 'packages/cli/content-store.mjs',
-  'packages/core/render.mjs', 'packages/core/portrox.css', 'packages/core/forms.js',
+  'packages/core/render.mjs', 'packages/core/portrox.css', 'packages/core/forms.js', 'packages/core/posts.js', 'packages/core/posts.mjs', 'packages/core/templates.mjs',
   'packages/core/html-normalize.mjs', 'packages/core/availability.mjs',
   'packages/core/system-pages/about-website.md',
   ...mirrorFiles(),
