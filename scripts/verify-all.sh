@@ -41,6 +41,8 @@ step "render"
 node scripts/run-gate.mjs scripts/verify-render.mjs || stop "render verification failed"
 step "templates render as themselves"
 node scripts/run-gate.mjs scripts/verify-templates.mjs || stop "a template does not render as itself"
+step "keepalive mechanism"
+node scripts/run-gate.mjs scripts/verify-keepalive.mjs || stop "project liveness is not guaranteed"
 step "posts"
 node scripts/run-gate.mjs scripts/verify-posts.mjs || stop "a post is unsafe"
 
