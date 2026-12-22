@@ -181,5 +181,48 @@ console.log('\n-- a post RENDERS, and no third-party origin loads at page load -
   try { FS.rmSync(box, { recursive: true, force: true }); } catch {}
 }
 
+console.log('\n-- a refused action writes nothing, and removal is never locked out --');
+{
+  const FS = await import('node:fs');
+  const os = await import('node:os');
+  const base = join(os.homedir(), '.portrox', 'tmp');
+  FS.mkdirSync(base, { recursive: true, mode: 0o700 });
+  const id = sites[0];
+  if (!id) fail('no sites - the lockout cannot be proven');
+  else {
+    const mk = () => {
+      const b = FS.mkdtempSync(join(base, 'px-lock-'));
+      FS.mkdirSync(join(b, 'sites'), { recursive: true });
+      FS.cpSync(join(process.cwd(), 'sites', id), join(b, 'sites', id), { recursive: true });
+      try { FS.unlinkSync(join(b, 'sites', id, 'data', 'posts.json')); } catch {}
+      return b;
+    };
+    const F = b => join(b, 'sites', id, 'data', 'posts.json');
+    const VID = 'https://youtu.be/dQw4w9WgXcQ';
+    let b = mk();
+    try { P.addPost(b, id, { id: 'bad one', kind: 'video', title: 'Bad id', url: VID }); fail('a bad id was accepted'); }
+    catch { t('a refused post creates NO file', !FS.existsSync(F(b))); }
+    FS.rmSync(b, { recursive: true, force: true });
+    b = mk();
+    const img = FS.readdirSync(join(b, 'sites', id, 'assets')).find(n => /\.(png|jpe?g|webp)$/i.test(n));
+    if (!img) fail('no top-level image - the lockout cannot be proven');
+    else {
+      P.addPost(b, id, { id: 'has-media', kind: 'photo', title: 'Has media', src: 'assets/media/' + img });
+      P.addPost(b, id, { id: 'no-media', kind: 'video', title: 'A video', url: VID });
+      FS.unlinkSync(join(b, 'sites', id, 'assets', img));
+      let ok1 = true, ok2 = true;
+      try { P.removePost(b, id, 'no-media', 'no-media'); } catch { ok1 = false; }
+      t('media loss does NOT block removing an unrelated post', ok1);
+      try { P.removePost(b, id, 'has-media', 'has-media'); } catch { ok2 = false; }
+      t('the orphaned post itself can be removed', ok2);
+      t('the list is empty afterwards', P.loadPosts(b, id).length === 0);
+      let refused = false;
+      try { P.addPost(b, id, { id: 'new-bad', kind: 'photo', title: 'New bad', src: 'assets/media/gone.png' }); } catch { refused = true; }
+      t('a NEW post with missing media is still refused', refused);
+    }
+    FS.rmSync(b, { recursive: true, force: true });
+  }
+}
+
 console.log(bad === 0 ? '\nPOSTS OK' : '\nPOSTS BAD=' + bad);
 process.exit(bad === 0 ? 0 : 1);

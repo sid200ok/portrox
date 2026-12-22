@@ -55,7 +55,7 @@ export function embedUrl(p) {
   throw new PostError('unknown provider');
 }
 
-export function validatePost(o, repo, siteId) {
+export function validatePost(o, repo, siteId, opts = {}) {
   if (!o || typeof o !== 'object' || Array.isArray(o)) throw new PostError('a post must be an object');
   if (!ID.test(String(o.id || ''))) throw new PostError('id must be lowercase letters, digits and dashes, 3-41 chars');
   const kind = String(o.kind || '');
@@ -74,7 +74,11 @@ export function validatePost(o, repo, siteId) {
     // Checking the published path against the source tree could never find the
     // file, and moving the file to satisfy it doubled the prefix and 404'd.
     const name = src.split('/').pop();
-    if (repo && siteId && !existsSync(join(repo, 'sites', String(siteId), 'assets', name))) throw new PostError('no such media file: ' + name + ' (expected at sites/' + siteId + '/assets/)');
+    // Existence is checked for ADDS and EDITS. REMOVAL relaxes it: deleting a
+    // media file used to make the whole list unwritable, so the owner could not
+    // remove ANY post - not even an unrelated one - and could not build. The only
+    // escape was hand-editing JSON. Removal can never make the state worse.
+    if (opts.checkMedia !== false && repo && siteId && !existsSync(join(repo, 'sites', String(siteId), 'assets', name))) throw new PostError('no such media file: ' + name + ' (expected at sites/' + siteId + '/assets/)');
     out.src = src;
   }
   return out;
@@ -88,11 +92,11 @@ export function loadPosts(repo, siteId) {
   } catch { return []; }
 }
 
-export function savePosts(repo, siteId, arr) {
+export function savePosts(repo, siteId, arr, opts = {}) {
   if (!Array.isArray(arr)) throw new PostError('posts must be an array');
   const seen = new Set();
   const out = arr.map(o => {
-    const v = validatePost(o, repo, siteId);
+    const v = validatePost(o, repo, siteId, opts);
     if (seen.has(v.id)) throw new PostError('duplicate post id: ' + v.id);
     seen.add(v.id);
     return v;
@@ -102,10 +106,14 @@ export function savePosts(repo, siteId, arr) {
 }
 
 export function addPost(repo, siteId, o) {
-  const arr = loadPosts(repo, siteId);
-  if (!existsSync(join(repo, 'sites', String(siteId), FILE))) CS.createContent(repo, siteId, FILE);
+  // GUARD BEFORE ANY WRITE. The file used to be CREATED before validation, so a
+  // REFUSED post left data/posts.json behind: the artifact digest moved, acceptance
+  // expired, and the editable-file count grew - all for a rejected action.
+  // Validate, then check the duplicate, and only then create the file.
   const v = validatePost(o, repo, siteId);
+  const arr = loadPosts(repo, siteId);
   if (arr.some(x => x.id === v.id)) throw new PostError('a post with that id already exists: ' + v.id, 409);
+  if (!existsSync(join(repo, 'sites', String(siteId), FILE))) CS.createContent(repo, siteId, FILE);
   v.posted_at = new Date().toISOString().slice(0, 10);
   return savePosts(repo, siteId, [v, ...arr]);
 }
@@ -114,5 +122,5 @@ export function removePost(repo, siteId, id, confirm) {
   if (confirm !== id) throw new PostError('confirmation must equal the post id', 403);
   const arr = loadPosts(repo, siteId);
   if (!arr.some(x => x.id === id)) throw new PostError('no such post: ' + id, 404);
-  return savePosts(repo, siteId, arr.filter(x => x.id !== id));
+  return savePosts(repo, siteId, arr.filter(x => x.id !== id), { checkMedia: false });
 }
