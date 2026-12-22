@@ -39,13 +39,31 @@ if (existsSync(unit)) {
   t('it catches up after downtime', /Persistent=true/.test(u));
 } else fail('the timer unit is missing: ' + unit);
 
-console.log('\n-- the off-machine signal exists --');
-const w = spawnSync('gh', ['api', 'repos/sid200ok/sid200ok.github.io/contents/.github/workflows/supabase-keepalive.yml', '--jq', '.content'], { encoding: 'utf8' });
-if (w.status !== 0) fail('cannot read the site workflow: ' + String(w.stderr || '').slice(0, 120));
-else {
+console.log('\n-- the off-machine signal exists for EVERY bound site --');
+// The first version hardcoded one repo while keepalive.mjs covers every binding.
+// A second site with no workflow would have passed this gate. That is the same
+// covers-one-claims-all error the script was written to fix, reintroduced in the
+// check that verifies it. Derive the repos from the bindings.
+const repos = new Set();
+if (existsSync('sites')) {
+  for (const id of readdirSync('sites')) {
+    const f = join('sites', id, 'site.json');
+    if (!existsSync(f)) continue;
+    try {
+      const sj = JSON.parse(readFileSync(f, 'utf8'));
+      const r = sj.pages && sj.pages.repo;
+      if (r) repos.add(String(r));
+    } catch (e) { fail(id + ': site.json unreadable - ' + e.message); }
+  }
+}
+if (!repos.size) fail('no bound site repo found - cannot claim an off-machine signal exists');
+console.log('site repos: ' + [...repos].join(', '));
+for (const repo of repos) {
+  const w = spawnSync('gh', ['api', 'repos/' + repo + '/contents/.github/workflows/supabase-keepalive.yml', '--jq', '.content'], { encoding: 'utf8' });
+  if (w.status !== 0) { fail(repo + ': no keepalive workflow, or unreadable - ' + String(w.stderr || '').trim().slice(0, 100)); continue; }
   const y = Buffer.from(w.stdout, 'base64').toString('utf8');
-  t('the site workflow is DAILY, not twice weekly', /cron:\s*'0 3 \* \* \*'/.test(y));
-  t('it pings a bootstrap table, not tenant data', y.includes('system_pages'));
+  t(repo + ': daily, not twice weekly', /cron:\s*'0 3 \* \* \*'/.test(y));
+  t(repo + ': pings a bootstrap table, not tenant data', y.includes('system_pages'));
 }
 console.log(bad === 0 ? '\nKEEPALIVE GATE OK' : '\nKEEPALIVE GATE BAD=' + bad);
 process.exit(bad === 0 ? 0 : 1);
