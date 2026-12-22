@@ -151,5 +151,44 @@ else {
   } catch (e) { fail('window proof threw: ' + e.message); }
   try { rmSync(box, { recursive: true, force: true }); } catch {}
 }
+console.log('\n-- the interval control must not destroy its siblings --');
+// MEASURED: a partial write to flags REPLACES the object and dropped
+// available_for_hire, paid_booking and auto_email. A carousel setting must not
+// silently change the hire pill, the booking flow or email behaviour.
+{
+  const ui = readFileSync('packages/cli/studio-ui.mjs', 'utf8');
+  const i = ui.indexOf("a==='pssecs'");
+  const body = i < 0 ? '' : ui.slice(i, i + 1600);
+  t('the interval control exists', i > 0);
+  t('it LOADS site.json before writing (source assertion)', body.includes("/site.json')") && body.indexOf("/site.json')") < body.indexOf('/api/content/write'));
+  t('it refuses to write blind when the read is empty', body.includes('refusing to write blind'));
+  t('it merges into existing flags', body.includes('cfg.flags=cfg.flags||{}'));
+  if (sites.length) {
+    const base2 = join(homedir(), '.portrox', 'tmp');
+    mkdirSync(base2, { recursive: true, mode: 0o700 });
+    const box2 = mkdtempSync(join(base2, 'px-secs-'));
+    const id2 = sites[0];
+    try {
+      mkdirSync(join(box2, 'sites'), { recursive: true });
+      cpSync(join(process.cwd(), 'sites', id2), join(box2, 'sites', id2), { recursive: true });
+      const f2 = join(box2, 'sites', id2, 'site.json');
+      const before = JSON.parse(readFileSync(f2, 'utf8'));
+      const CS = await import('../packages/cli/content-store.mjs');
+      const merged = Object.assign({}, before.flags, { posts_interval_seconds: 25 });
+      CS.writeContent(box2, id2, 'site.json', JSON.stringify(Object.assign({}, before, { flags: merged }), null, 2) + '\n');
+      const after = JSON.parse(readFileSync(f2, 'utf8'));
+      const lost = Object.keys(before.flags || {}).filter(k => !(k in (after.flags || {})));
+      t('load-merge-write keeps every sibling flag', lost.length === 0);
+      t('the number survives as a number', typeof after.flags.posts_interval_seconds === 'number' && after.flags.posts_interval_seconds === 25);
+      const blind = Object.assign({}, before, { flags: { posts_interval_seconds: 25 } });
+      CS.writeContent(box2, id2, 'site.json', JSON.stringify(blind, null, 2) + '\n');
+      const dropped = JSON.parse(readFileSync(f2, 'utf8'));
+      const gone = Object.keys(before.flags || {}).filter(k => !(k in (dropped.flags || {})));
+      t('a BLIND partial write really does drop siblings (the hazard is real)', gone.length > 0);
+    } catch (e) { fail('sibling proof threw: ' + e.message); }
+    try { rmSync(box2, { recursive: true, force: true }); } catch {}
+  }
+}
+
 console.log(bad === 0 ? '\nPOSTWIN OK' : '\nPOSTWIN BAD=' + bad);
 process.exit(bad === 0 ? 0 : 1);

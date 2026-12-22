@@ -1040,6 +1040,10 @@ function vPosts(){
     +'<div class="grid g2"><div class="field"><label>Image file</label><input class="inp" type="file" id="ps-file" accept=".png,.jpg,.jpeg,.webp,.gif,.avif"></div>'
     +'<div class="field"><label>Alt text</label><input class="inp" id="ps-alt" placeholder="Describe the image"></div></div>'
     +'<div class="row wrap"><button class="btn" data-act="psup">Upload and post</button></div>'
+    +'<div class="hr"></div><div class="row wrap"><div class="field"><label>Rotation interval, seconds (3-120)</label>'
+    +'<input class="inp" type="number" id="ps-secs" min="3" max="120" step="1" placeholder="leave blank to keep current"></div>'
+    +'<button class="btn" data-act="pssecs">Save interval</button></div>'
+    +'<p class="note">Default 10s. Applies to the live posts window on the home page. Build and Publish to ship it.</p>'
     +(P.posts&&P.posts.length?'<div class="tblwrap" style="margin-top:14px"><table><thead><tr><th>Post</th><th>Kind</th><th>Source</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<p class="note" style="margin-top:12px">No posts loaded.</p>')
     +'<p class="note">Adding or removing does not rebuild. Use Build, then Publish, to ship it.</p>'
     +'</div>';
@@ -1091,6 +1095,29 @@ function bind(){
 
 /* ---------- actions ---------- */
 function act(a,id,btn){
+  if(a==='pssecs'){
+    S.ps=S.ps||{};var sel=$('ps-site');if(sel)S.ps.site=sel.value;S.ps.err='';
+    var sid=S.ps.site||(S.sites[0]&&S.sites[0].id);
+    if(!sid){toast('No site','err');return}
+    var raw=($('ps-secs').value||'').trim();
+    if(raw===''){toast('Enter a number of seconds, or leave it to keep the current setting','err');return}
+    var n=Number(raw);
+    if(!isFinite(n)){toast('Seconds must be a number','err');return}
+    n=Math.min(120,Math.max(3,Math.round(n)));
+    // LOAD FIRST, THEN MERGE. Measured: a partial write to flags REPLACES the
+    // whole object and dropped available_for_hire, paid_booking and auto_email.
+    // The store merges per top-level key, so the caller must send the full flags.
+    logline('setting rotation to '+n+'s …');
+    return api('/api/content/'+encodeURIComponent(sid)+'/site.json').then(function(j){
+      var text=j.text||j.content;
+      if(!text)throw new Error('could not read site.json - refusing to write blind');
+      var cfg=JSON.parse(text);
+      cfg.flags=cfg.flags||{};
+      cfg.flags.posts_interval_seconds=n;
+      return api('/api/content/write',{site:sid,file:'site.json',text:JSON.stringify(cfg,null,2)+String.fromCharCode(10)});
+    }).then(function(){toast('Interval '+n+'s saved. Build and Publish to ship it.','ok');logline('rotation interval '+n+'s saved','ok');render()})
+      .catch(function(x){S.ps.err=x.message;logline('interval save FAILED: '+x.message,'err');render()});
+  }
   // The chat has its OWN state and its OWN action names. Reusing aiclear SHADOWED
   // the provider's Clear provider button - this branch runs first and returned, so
   // a destructive action became unreachable. Reusing S.ai put chat history on the
