@@ -84,6 +84,19 @@ body.includes("const idempotent = method === 'GET' || method === 'HEAD' || opts.
 mg.includes('retry: read_only === true')
   ? ok('runQuery opts in for reads and not for writes')
   : fail('runQuery does not declare its read idempotence');
+
+// The SAME property in the OTHER transport. Read-retry was added to Supabase and
+// not to gh, so a transient TCP failure on listVariables blocked a release.
+const gb = readFileSync('packages/cli/gh-bridge.mjs', 'utf8');
+gb.includes("const attempts = m === 'GET' ? 4 : 1;")
+  ? ok('the gh transport retries GETs, so a network blip does not fail a gate')
+  : fail('gh has no read retry - one blip fails a gate and blocks a release');
+gb.includes("if (st === 401 || st === 403 || st === 402) throw e;")
+  ? ok('gh never retries a credential or quota error')
+  : fail('gh retry does not exclude 401/403/402');
+gb.includes('nap(0.4 * Math.pow(2, i))')
+  ? ok('gh backoff is bounded and uses no subprocess')
+  : fail('gh retry has no bounded backoff');
 mg.includes('if (st === 401 || st === 403 || st === 402) throw e;')
   ? ok('credential and quota errors are never retried')
   : fail('retry does not exclude 401/403/402');

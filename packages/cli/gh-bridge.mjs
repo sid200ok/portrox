@@ -140,7 +140,37 @@ export function riskOf(endpoint, method) {
 }
 
 /* ---------------- transport ---------------- */
-export function api(endpoint, { method = 'GET', body, query, paginate = false, include = false } = {}) {
+// Bounded retry for IDEMPOTENT reads only. A transient "network is unreachable"
+// on listVariables failed a whole gate and blocked a release. The Supabase
+// transport already had read-retry; this one did not - fix locally, do not
+// generalise, the same pattern again.
+//
+// GET only. A repeated POST could create twice; putSecret happens to be
+// idempotent but that is not assumed here. 401/403/402 are credential or quota
+// problems, never transport. The sleep uses Atomics.wait, so no extra subprocess
+// and no shell - the bridge's no-shell rule is preserved.
+const nap = secs => { try { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, Math.round(secs * 1000)); } catch {} };
+export function api(endpoint, opts = {}) {
+  const m = String(opts.method || 'GET').toUpperCase();
+  const attempts = m === 'GET' ? 4 : 1;
+  let last;
+  for (let i = 0; i < attempts; i++) {
+    try { return apiOnce(endpoint, opts); }
+    catch (e) {
+      last = e;
+      const st = Number(e && e.status) || 0;
+      if (st === 401 || st === 403 || st === 402) throw e;
+      const msg = String((e && e.message) || '') + ' ' + String((e && e.stderr) || '');
+      const transient = st === 0 || st === 429 || st >= 500
+        || /network is unreachable|connection refused|connection reset|no such host|dial tcp|i\/o timeout|TLS handshake|unexpected EOF|timed out/i.test(msg);
+      if (!transient || i === attempts - 1) throw e;
+      nap(0.4 * Math.pow(2, i));
+    }
+  }
+  throw last;
+}
+
+function apiOnce(endpoint, { method = 'GET', body, query, paginate = false, include = false } = {}) {
   const { path, search, method: m } = assertEndpoint(endpoint, method);
   const parts = [];
   if (search) parts.push(search);                       // A7: preserve original query
