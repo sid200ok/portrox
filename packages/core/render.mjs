@@ -197,20 +197,24 @@ export async function renderSite(siteDir, outDir) {
       + (po.caption ? '<p>' + esc(po.caption) + '</p>' : '')
       + '<a class="btn btn-g" href="' + esc(href) + '" rel="noopener noreferrer" target="_blank">Watch</a></figure>';
   }).join('');
-  const postWin = '<aside class="postwin" id="postwin" data-seconds="' + postSecs + '" aria-label="Latest posts">'
-    + (posts.length
-      ? '<div class="poststage">' + postSlides + '</div>'
-        + '<div class="postbar">'
-        + posts.map((po, k) => '<button class="postdot' + (k === 0 ? ' is-on' : '') + '" type="button" aria-label="Post ' + (k + 1) + '"></button>').join('')
-        + '<span class="note" data-postlive aria-live="polite">1 / ' + posts.length + '</span>'
-        + '<span class="postnav"><button class="btn sm" type="button" data-postprev aria-label="Previous post">Prev</button>'
-        + '<button class="btn sm" type="button" data-postnext aria-label="Next post">Next</button></span></div>'
-        + '<div class="postbar"><a class="btn btn-g" href="#posts">See all posts / timeline</a></div>'
-      : '<p class="postempty">No posts yet. Add one in the Studio under Posts.</p>')
-    + '</aside>';
+  // NO POSTS, NO WINDOW. The empty state said "Add one in the Studio under Posts"
+  // on a PUBLIC page - a visitor cannot use the Studio. An owner instruction must
+  // not leak to visitors. With no posts the intro spans the full width and the
+  // window appears when the first post exists. The owner hint lives in the Studio.
+  const postWin = posts.length
+    ? '<aside class="postwin" id="postwin" data-seconds="' + postSecs + '" aria-label="Latest posts">'
+      + '<div class="poststage">' + postSlides + '</div>'
+      + '<div class="postbar">'
+      + posts.map((po, k) => '<button class="postdot' + (k === 0 ? ' is-on' : '') + '" type="button" aria-label="Post ' + (k + 1) + '"></button>').join('')
+      + '<span class="note" data-postlive aria-live="polite">1 / ' + posts.length + '</span>'
+      + '<span class="postnav"><button class="btn sm" type="button" data-postprev aria-label="Previous post">Prev</button>'
+      + '<button class="btn sm" type="button" data-postnext aria-label="Next post">Next</button></span></div>'
+      + '<div class="postbar"><a class="btn btn-g" href="#posts">See all posts / timeline</a></div>'
+      + '</aside>'
+    : '';
 
   pages['index.html'] = layout({ title: (cfg.seo && cfg.seo.title) || name, desc: (cfg.seo && cfg.seo.description) || '', active:'home',
-    body: '<section class="hero"><div class="wrap hero-split">'
+    body: '<section class="hero"><div class="wrap' + (posts.length ? ' hero-split' : '') + '">'
       + '<div class="hero-left">'
       + (cfg.flags && cfg.flags.available_for_hire ? '<span class="pill"><i></i>Available for hire</span>' : '')
       + '<div class="prose" style="margin:0;text-align:left">' + md(txt(join(siteDir,'content/intro.md'), '# ' + name)) + '</div>'

@@ -116,12 +116,14 @@ else {
     const out = join(box, 'out');
     await renderSite(dst, out);
     const h = readFileSync(join(out, 'index.html'), 'utf8');
-    t('the hero is split', h.includes('hero-split'));
-    t('the window is present', h.includes('id="postwin"'));
-    t('the default interval is 10', h.includes('data-seconds="10"'));
-    t('the empty state is shown when there are no posts', h.includes('class="postempty"'));
-    t('the script is shipped', existsSync(join(out, 'assets', 'posts.js')));
-    t('the script is referenced', h.includes('assets/posts.js'));
+    // DESIGN CHANGED: with no posts there is NO window and NO split. The old
+    // empty state told a VISITOR to "add one in the Studio" - an owner instruction
+    // on a public page. Assert the absence, not a placeholder.
+    t('with no posts the window is ABSENT', !h.includes('id="postwin"'));
+    t('with no posts the hero is single-column', !h.includes('hero-split'));
+    t('no owner instruction leaks to a visitor', !h.includes('under Posts'));
+    t('with no posts the page does not load the script', !h.includes('assets/posts.js'));
+    t('the script is still SHIPPED as an asset', existsSync(join(out, 'assets', 'posts.js')));
     t('no inline handler on the window', !/on(click|mouse|load)=/i.test(h));
     const about = readFileSync(join(out, 'about.html'), 'utf8');
     t('other pages do not load it', !about.includes('posts.js'));
@@ -131,6 +133,10 @@ else {
     const out2 = join(box, 'out2');
     await renderSite(dst, out2);
     const h2 = readFileSync(join(out2, 'index.html'), 'utf8');
+    t('with posts the window returns', h2.includes('id="postwin"'));
+    t('with posts the hero splits', h2.includes('hero-split'));
+    t('with posts the script is referenced', h2.includes('assets/posts.js'));
+    t('the default interval is 10', h2.includes('data-seconds="10"'));
     t('two slides render', (h2.match(/class="postslide/g) || []).length === 2);
     t('exactly one slide starts visible', (h2.match(/postslide is-on/g) || []).length === 1);
     t('the timeline anchor exists', h2.includes('id="posts"') && h2.includes('href="#posts"'));
