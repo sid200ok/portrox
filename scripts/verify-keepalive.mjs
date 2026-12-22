@@ -18,7 +18,21 @@ const fail = m => { bad++; console.log('FAIL ' + m); };
 const t = (l, c) => c ? ok(l) : fail(l);
 
 const src = readFileSync('scripts/keepalive.mjs', 'utf8');
-console.log('-- coverage and capability --');
+// TEXT PRESENCE CANNOT SEE A SYNTAX ERROR. This gate passed while keepalive.mjs
+// had an unterminated string and could not execute - so the daily timer would
+// have thrown every night while the gate said OK. Parse it, then prove --help-ish
+// execution reaches the coverage line. A grep is not a run.
+console.log('-- it must actually execute --');
+{
+  const chk = spawnSync(process.execPath, ['--check', 'scripts/keepalive.mjs'], { encoding: 'utf8' });
+  t('keepalive.mjs parses', chk.status === 0);
+  if (chk.status !== 0) console.log(String(chk.stderr || '').split('\n').slice(0, 4).join('\n'));
+  const run = spawnSync(process.execPath, ['scripts/keepalive.mjs'], { encoding: 'utf8', timeout: 180000 });
+  t('it runs and reports coverage', run.status === 0 && /projects covered:/.test(String(run.stdout || '')));
+  t('it ends with a verdict, not a crash', /KEEPALIVE (OK|BAD=)/.test(String(run.stdout || '')));
+  if (run.status !== 0) console.log(String(run.stdout || '') + String(run.stderr || '').split('\n').slice(0, 4).join('\n'));
+}
+console.log('\n-- coverage and capability --');
 t('covers the config default project', src.includes('cfg.supabase.default_project_ref'));
 t('covers every config project', src.includes('cfg.supabase.projects'));
 t('covers every site binding', src.includes("s.database && s.database.project_ref"));
