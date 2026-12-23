@@ -842,6 +842,10 @@ function vSettings(){
       +'<div class="row wrap"><button class="btn" data-act="mdload">Load media</button></div>'
       +'<div class="hr"></div><div class="grid g2"><div class="field"><label>Image file (max 10 MB)</label><input class="inp" type="file" id="md-file" accept=".png,.jpg,.jpeg,.webp,.gif,.avif"></div>'
       +'<div class="field"><label>Alt text</label><input class="inp" id="md-alt" placeholder="Describe the image"></div>'
+      +'<div class="hr"></div><div class="row wrap"><div class="field" style="flex:1"><label>Or fetch an image by https link</label>'
+      +'<input class="inp" id="md-url" placeholder="https://example.com/photo.jpg"></div>'
+      +'<button class="btn" data-act="mdfetch">Fetch link</button></div>'
+      +'<p class="note">The link is resolved to bytes ONCE and stored locally, so the published page never loads a remote origin. https only; private addresses refused; magic bytes checked; 10 MB cap.</p>'
       /* The DB constraint already allows these four. Offering a purpose the
          backend refuses would be a dead control, so the list is exactly the
          constraint - not a list I invented. 'post' landed in migration
@@ -1097,6 +1101,14 @@ function bind(){
 
 /* ---------- actions ---------- */
 function act(a,id,btn){
+  if(a==='mdfetch'){
+    var sid=$('md-site').value, u=($('md-url').value||'').trim();
+    if(!u){toast('Paste an https image link','err');return}
+    logline('fetching '+u.slice(0,60)+' …');
+    return api('/api/media/fetch',{site:sid,url:u,alt:$('md-alt').value,kind:$('md-kind').value})
+      .then(function(j){toast('Fetched '+j.name+' ('+j.bytes+' bytes)','ok');logline('fetched '+j.name,'ok');$('md-url').value='';return api('/api/media/'+encodeURIComponent(sid)).then(function(l){S.md.list=l;render()})})
+      .catch(function(x){toast(x.message,'err');logline('fetch FAILED: '+x.message,'err')});
+  }
   if(a==='pssecs'){
     S.ps=S.ps||{};var sel=$('ps-site');if(sel)S.ps.site=sel.value;S.ps.err='';
     var sid=S.ps.site||(S.sites[0]&&S.sites[0].id);

@@ -567,6 +567,19 @@ const server = createServer(async (req, res) => {
       // Stage 1 of the AI studio: a chat that ANSWERS. No tools, no writes, no
       // config changes. The system prompt states the limits so the model does not
       // imply capabilities it does not have. complete() enforces max_tokens.
+      // Photo by link. The core was built and gated but NOTHING CALLED IT - no
+      // route, no field. A guarded module with no entry point is not a feature.
+      // Same guarded block as every other write: session, CSRF, Host, Origin.
+      if (p === '/api/media/fetch') {
+        try {
+          const FI = await import('../core/fetch-image.mjs');
+          const r = await FI.fetchImageToMedia(REPO, String(b.site || ''), String(b.url || ''), {
+            name: b.name ? String(b.name) : undefined,
+            alt: String(b.alt || ''), kind: String(b.kind || 'post')
+          });
+          return json(200, r);
+        } catch (e) { return json(e.code || 400, { error: redact(e.message) }); }
+      }
       if (p === '/api/ai/chat') {
         try {
           const AI = await import('./ai-provider.mjs');

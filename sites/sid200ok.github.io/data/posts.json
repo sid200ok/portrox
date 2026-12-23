@@ -1,1 +1,11 @@
-[]
+[
+  {
+    "id": "portrox",
+    "kind": "photo",
+    "title": "Portrox: Self-Hostable Portfolio Engine — Laptop Authors, Cloud Serves 24×7",
+    "caption": "Meet Portrox — a free, open-source, self-hostable portfolio engine where your laptop authors locally and GitHub Pages + Supabase serve 24×7 with zero runtime dependencies. 👉 https://github.com/sid200ok/portrox #OpenSource #SelfHosted #WebDev",
+    "alt": "",
+    "posted_at": "2026-12-23",
+    "src": "assets/media/image_98bd44e.jpeg"
+  }
+]

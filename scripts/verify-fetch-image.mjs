@@ -65,5 +65,27 @@ console.log('\n-- a real public image fetches, stores, and cleans up --');
     t('cleaned up', !existsSync(p));
   }
 }
+console.log('\n-- the feature is REACHABLE, not just built --');
+// A guarded module with no route and no field is not a feature. The core existed
+// and was gated while nothing could call it.
+{
+  const dm = readFileSync(join(REPO, 'packages/cli/studio-daemon.mjs'), 'utf8');
+  t('the route exists', dm.includes("'/api/media/fetch'"));
+  t('it calls the guarded core', dm.includes('FI.fetchImageToMedia('));
+  const gi = dm.indexOf("req.method === 'GET'");
+  const ri = dm.indexOf("'/api/media/fetch'");
+  t('it sits in the POST block, after the GET block', ri > gi);
+  const ui = readFileSync(join(REPO, 'packages/cli/studio-ui.mjs'), 'utf8');
+  t('the panel has a link field', ui.includes('id="md-url"'));
+  t('the panel has a fetch action', ui.includes("a==='mdfetch'") && ui.includes('data-act="mdfetch"'));
+  t('the action calls the route', ui.includes("api('/api/media/fetch'"));
+  // LIVE: the route must be session-gated, not merely present in source.
+  const st = JSON.parse(readFileSync(join(REPO, '.portrox', 'state.json'), 'utf8'));
+  const r = await fetch('http://127.0.0.1:' + st.port + '/api/media/fetch', {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}'
+  });
+  t('POST without a session is refused (' + r.status + ')', r.status === 401 || r.status === 403);
+}
+
 console.log(bad === 0 ? '\nFETCH IMAGE OK' : '\nFETCH IMAGE BAD=' + bad);
 process.exit(bad === 0 ? 0 : 1);
