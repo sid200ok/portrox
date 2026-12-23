@@ -31,6 +31,7 @@ import * as CO from './checkout.mjs'; // PORTROX_CHECKOUT_API // PORTROX_GH_ROUT
 import * as AUTHSTORE from './auth-store.mjs';
 import { renderLogin, renderApp } from './studio-ui.mjs';
 import { pxHome } from '../core/paths.mjs';
+import { MAX_BYTES } from './media-store.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = process.env.PORTROX_REPO || resolve(HERE, '../..');
@@ -253,9 +254,15 @@ function safeJoin(root, rel) {
   return (p === base || p.startsWith(base + sep)) ? p : null;
 }
 function readBody(req) {
+  // The upload route carries base64, which inflates by 4/3. A hardcoded 1 MB body
+  // cap made the store's 10 MB MAX_BYTES unreachable - a raised cap that nothing
+  // could hit. Derive the budget from MAX_BYTES, and ONLY for the upload route:
+  // giving every endpoint 14 MB would be a DoS budget, not a fix.
+  const upload = /^\/api\/media\/upload(\?|$)/.test(String(req.url || ''));
+  const CAP = upload ? Math.ceil(MAX_BYTES * 4 / 3) + 65536 : 1e6;
   return new Promise(res => {
     let b = '', over = false;
-    req.on('data', c => { b += c; if (b.length > 1e6) { over = true; req.removeAllListeners('data'); res({ __oversize: true }); } });
+    req.on('data', c => { b += c; if (b.length > CAP) { over = true; req.removeAllListeners('data'); res({ __oversize: true }); } });
     req.on('end', () => { if (over) return; try { res(JSON.parse(b || '{}')); } catch { res({}); } });
     req.on('error', () => res({}));
   });

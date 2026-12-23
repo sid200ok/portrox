@@ -15,7 +15,12 @@ import { join, resolve, relative, sep } from 'node:path';
 import { loadConfig, accessToken } from './config-store.mjs';
 import * as M from './supabase-mgmt.mjs';
 
-export const MAX_BYTES = 700 * 1024;
+// 10 MB. Pages allows 100 MB per file and ~1 GB per site, but publish re-pushes
+// the WHOLE orphan branch every release, so every image is re-uploaded each time.
+// 10 MB is a deliberate ceiling, not "no limit": video is a LINK for that reason.
+// The daemon body cap must be >= this or the route rejects before the store sees
+// the file. verify-media asserts they agree.
+export const MAX_BYTES = 10 * 1024 * 1024;
 export const EXT = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'avif'];
 export class MediaError extends Error { constructor(m, c) { super(m); this.code = c || 400; } }
 

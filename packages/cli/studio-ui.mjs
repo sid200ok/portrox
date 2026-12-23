@@ -840,7 +840,7 @@ function vSettings(){
       +'<p class="desc">Images are written into the site and shipped by the renderer to <span class="mono">assets/media/</span>. PNG, JPEG, WebP, GIF, AVIF only. SVG is refused because it can carry script. Content is checked against magic bytes, so a renamed file is rejected. Max '+Math.round(700)+' KB.</p>'
       +'<div class="field"><label>Site</label><select class="inp" id="md-site">'+sopts+'</select></div>'
       +'<div class="row wrap"><button class="btn" data-act="mdload">Load media</button></div>'
-      +'<div class="hr"></div><div class="grid g2"><div class="field"><label>Image file</label><input class="inp" type="file" id="md-file" accept=".png,.jpg,.jpeg,.webp,.gif,.avif"></div>'
+      +'<div class="hr"></div><div class="grid g2"><div class="field"><label>Image file (max 10 MB)</label><input class="inp" type="file" id="md-file" accept=".png,.jpg,.jpeg,.webp,.gif,.avif"></div>'
       +'<div class="field"><label>Alt text</label><input class="inp" id="md-alt" placeholder="Describe the image"></div>'
       /* The DB constraint already allows these four. Offering a purpose the
          backend refuses would be a dead control, so the list is exactly the
