@@ -147,6 +147,25 @@ else {
     t('exactly one slide starts visible', (h2.match(/postslide is-on/g) || []).length === 1);
     t('the timeline anchor exists', h2.includes('id="posts"') && h2.includes('href="#posts"'));
     t('still no iframe', !h2.includes('<iframe'));
+    // AUTO-FIT was asked for and not delivered: a fixed 4/3 stage with absolute
+    // slides could not grow, so a long caption squeezed the image or spilled.
+    // Assert the layout RULES, and render a 300-char caption to prove it survives.
+    const css = readFileSync(join(out2, 'assets', 'portrox.css'), 'utf8');
+    t('the stage is a grid, not a fixed ratio', css.includes('.postwin .poststage{position:relative;display:grid}'));
+    t('slides share one cell so the stage grows', css.includes('grid-area:1/1'));
+    t('the image keeps its own ratio', css.includes('aspect-ratio:16/10'));
+    t('the caption is NOT cropped - the owner wrote it', !css.includes('-webkit-line-clamp'));
+    t('the caption preserves line breaks', css.includes('white-space:pre-wrap'));
+    t('long words wrap instead of overflowing', css.includes('overflow-wrap:anywhere'));
+    t('the old fixed 4/3 stage is gone', !css.includes('aspect-ratio:4/3'));
+    const LONG = 'Portrox: Self-Hostable Portfolio Engine. Meet Portrox - a free, open-source, self-hostable portfolio engine where your laptop authors locally and GitHub Pages plus Supabase serve 24x7 with zero runtime dependencies. https://github.com/sid200ok/portrox #OpenSource #SelfHosted #WebDev and more words to fill the clamp';
+    P.addPost(box, id, { id: 'pw-long', kind: 'video', title: 'A very long announcement title that must clamp to two lines', url: 'https://youtu.be/dQw4w9WgXcQ', caption: LONG.slice(0, 300) });
+    const out5 = join(box, 'out5');
+    await renderSite(dst, out5);
+    const h5 = readFileSync(join(out5, 'index.html'), 'utf8');
+    t('a 300-char caption renders', h5.includes('#OpenSource'));
+    t('three slides now', (h5.match(/class="postslide/g) || []).length === 3);
+    t('still exactly one visible', (h5.match(/postslide is-on/g) || []).length === 1);
 
     const sj = JSON.parse(readFileSync(join(dst, 'site.json'), 'utf8'));
     sj.flags = Object.assign({}, sj.flags, { posts_interval_seconds: 25 });

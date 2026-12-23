@@ -136,6 +136,21 @@ if (wrap) {
 const rnd = readFileSync('packages/core/render.mjs', 'utf8');
 rnd.includes('t.length > 60 && i > 0') ? ok('the renderer splits atoms from category lines') : fail('the renderer chips every skill regardless of length');
 
+// SECTION RHYTHM is gated. about.md is eight sections of long-form content; as
+// flat markdown the headings sat on the paragraph above and the lists ran
+// together. Two conflicting declarations for one property is how layout drifts,
+// so the old duplicate must be GONE, not merely overridden.
+{
+  const css = readFileSync('packages/core/portrox.css', 'utf8');
+  const t2 = (l, c) => c ? ok(l) : fail(l);
+  t2('prose headings get section space', css.includes('.prose h2{margin:2.4em 0 .55em'));
+  t2('the first heading has no leading gap', css.includes('.prose h2:first-child{margin-top:0}'));
+  t2('list items breathe', css.includes('.prose li{margin:0 0 .55em'));
+  t2('paragraphs are separated', css.includes('.prose p{margin:0 0 1.05em}'));
+  t2('narrow screens tighten the rhythm', css.includes('.prose h2{margin-top:1.9em'));
+  t2('no conflicting older h2 rule survives', !css.includes('margin-top:34px'));
+}
+
 note('identity and contrast are measured on the RESOLVED set, with live overrides present.');
 note('a template is data: no raw CSS, no external origin, no runtime dependency.');
 console.log(bad === 0 ? '\nTEMPLATES OK' : '\nTEMPLATES BAD=' + bad);
