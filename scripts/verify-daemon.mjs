@@ -6,15 +6,16 @@ import { readFileSync, statSync, existsSync, mkdtempSync, rmSync, mkdirSync } fr
 import { spawnSync } from 'node:child_process';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { pxHome, pxTmp } from '../packages/core/paths.mjs';
 
 // Portrox scratch must never land in another project's tree. os.PORTROX_TMP_BASE
 // honours TMPDIR, which a different project's environment may set to its own
 // working directory. Prefer a Portrox-owned base, and create it 0700.
-const PORTROX_TMP_BASE = join(homedir(), '.portrox', 'tmp');
+const PORTROX_TMP_BASE = pxTmp();
 mkdirSync(PORTROX_TMP_BASE, { recursive: true, mode: 0o700 });
 
 
-const HOME = process.env.PORTROX_HOME || join(homedir(), '.portrox');
+const HOME = pxHome();
 const st = JSON.parse(readFileSync(join(HOME, 'state.json'), 'utf8'));
 const U = process.env.PORTROX_TEST_USER || 'admin';
 const P = process.env.PORTROX_TEST_PASS || 'admin';

@@ -25,20 +25,19 @@ import { homedir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import * as C from '../packages/cli/config-store.mjs';
 import * as M from '../packages/cli/supabase-mgmt.mjs';
+import { installUnit, removeUnit } from '../packages/core/paths.mjs';
 
 const argv = process.argv.slice(2);
 const UNIT = 'portrox-keepalive';
-const dir = join(homedir(), '.config', 'systemd', 'user');
+// Units are written INSIDE the repo and linked; see paths.mjs.
 
 function installTimer() {
   const node = process.execPath;
   const script = join(process.cwd(), 'scripts', 'keepalive.mjs');
-  mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, UNIT + '.service'),
+  installUnit(UNIT + '.service',
     '[Unit]\nDescription=Portrox Supabase keepalive (unpause + activity ping)\n\n[Service]\nType=oneshot\nWorkingDirectory=' + process.cwd() + '\nExecStart=' + node + ' ' + script + '\n');
-  writeFileSync(join(dir, UNIT + '.timer'),
+  installUnit(UNIT + '.timer',
     '[Unit]\nDescription=Daily Portrox Supabase keepalive\n\n[Timer]\nOnCalendar=daily\nPersistent=true\nRandomizedDelaySec=1800\n\n[Install]\nWantedBy=timers.target\n');
-  spawnSync('systemctl', ['--user', 'daemon-reload'], { stdio: 'inherit' });
   const r = spawnSync('systemctl', ['--user', 'enable', '--now', UNIT + '.timer'], { stdio: 'inherit' });
   if (r.status !== 0) { console.log('FAIL could not enable the timer - is systemd --user reachable?'); process.exit(1); }
   console.log('OK   daily timer installed: ' + UNIT + '.timer');
@@ -47,7 +46,7 @@ function installTimer() {
 }
 function removeTimer() {
   spawnSync('systemctl', ['--user', 'disable', '--now', UNIT + '.timer'], { stdio: 'ignore' });
-  for (const s of ['.service', '.timer']) { try { unlinkSync(join(dir, UNIT + s)); } catch {} }
+  for (const s of ['.service', '.timer']) removeUnit(UNIT + s);
   spawnSync('systemctl', ['--user', 'daemon-reload'], { stdio: 'ignore' });
   console.log('OK   timer removed'); process.exit(0);
 }

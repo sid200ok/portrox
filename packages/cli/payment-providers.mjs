@@ -20,8 +20,9 @@ import { readFileSync, writeFileSync, mkdirSync, chmodSync } from 'node:fs';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
+import { pxHome } from '../core/paths.mjs';
 
-const HOME = process.env.PORTROX_HOME || join(homedir(), '.portrox');
+const HOME = pxHome();
 const P = join(HOME, 'payment-providers.json');
 export class PayError extends Error { constructor(m, c) { super(m); this.code = c || 400; } }
 

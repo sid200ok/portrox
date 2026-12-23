@@ -7,11 +7,12 @@ import { mkdtempSync, rmSync, readFileSync, mkdirSync } from 'node:fs';
 import { tmpdir, homedir } from 'node:os';
 import { join } from 'node:path';
 import { randomBytes } from 'node:crypto';
+import { pxTmp } from '../packages/core/paths.mjs';
 
 // Portrox scratch must never land in another project's tree. os.PORTROX_TMP_BASE
 // honours TMPDIR, which a different project's environment may set to its own
 // working directory. Prefer a Portrox-owned base, and create it 0700.
-const PORTROX_TMP_BASE = join(homedir(), '.portrox', 'tmp');
+const PORTROX_TMP_BASE = pxTmp();
 mkdirSync(PORTROX_TMP_BASE, { recursive: true, mode: 0o700 });
 
 

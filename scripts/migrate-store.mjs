@@ -8,12 +8,13 @@
 import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadConfig, saveConfig, maskedConfig, publicSupabaseFor } from '../packages/cli/config-store.mjs';
+import { pxHome } from '../packages/core/paths.mjs';
 
-const before = existsSync(process.env.PORTROX_HOME ? join(process.env.PORTROX_HOME,'config.json') : join(process.env.HOME,'.portrox','config.json'))
-  ? readFileSync(join(process.env.PORTROX_HOME || join(process.env.HOME,'.portrox'),'config.json'),'utf8') : '';
+const before = existsSync(join(pxHome(),'config.json'))
+  ? readFileSync(join(pxHome(),'config.json'),'utf8') : '';
 const c = loadConfig();
 saveConfig(c);
-const after = readFileSync(join(process.env.PORTROX_HOME || join(process.env.HOME,'.portrox'),'config.json'),'utf8');
+const after = readFileSync(join(pxHome(),'config.json'),'utf8');
 console.log(before === after ? 'OK   config already normalized' : 'OK   config normalized and persisted');
 
 const def = c.supabase.default_project_ref || '';

@@ -84,6 +84,8 @@ node scripts/run-gate.mjs scripts/verify-content.mjs || stop "rendered content h
 
 step "daemon"
 node scripts/run-gate.mjs scripts/verify-daemon.mjs || stop "daemon verification failed"
+step "cli commands"
+node scripts/run-gate.mjs scripts/verify-cli.mjs || stop "a portrox command does not work"
 
 step "credential strength gate"
 WEAK="$(node -e 'import("./packages/cli/auth-store.mjs").then(m=>process.stdout.write(m.publicState().weakPassword?"yes":"no"))')"

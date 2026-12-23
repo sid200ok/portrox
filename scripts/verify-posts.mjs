@@ -10,6 +10,7 @@
 import { existsSync, readdirSync, statSync, rmSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import * as P from '../packages/core/posts.mjs';
+import { pxTmp } from '../packages/core/paths.mjs';
 
 let bad = 0;
 const ok = m => console.log('OK   ' + m);
@@ -115,7 +116,7 @@ console.log('\n-- a post RENDERS, and no third-party origin loads at page load -
   const os = await import('node:os');
   const FS = await import('node:fs');
   const { renderSite } = await import('../packages/core/render.mjs');
-  const base = join(os.homedir(), '.portrox', 'tmp');
+  const base = pxTmp();
   FS.mkdirSync(base, { recursive: true, mode: 0o700 });
   const box = FS.mkdtempSync(join(base, 'px-posts-'));
   try {
@@ -185,7 +186,7 @@ console.log('\n-- a refused action writes nothing, and removal is never locked o
 {
   const FS = await import('node:fs');
   const os = await import('node:os');
-  const base = join(os.homedir(), '.portrox', 'tmp');
+  const base = pxTmp();
   FS.mkdirSync(base, { recursive: true, mode: 0o700 });
   const id = sites[0];
   if (!id) fail('no sites - the lockout cannot be proven');

@@ -16,6 +16,7 @@ import { join } from 'node:path';
 import { homedir } from 'node:os';
 import { renderSite } from '../packages/core/render.mjs';
 import * as P from '../packages/core/posts.mjs';
+import { pxTmp } from '../packages/core/paths.mjs';
 
 let bad = 0;
 const ok = m => console.log('OK   ' + m);
@@ -105,7 +106,7 @@ console.log('\n-- the rendered window --');
 const sites = existsSync('sites') ? readdirSync('sites').filter(d => existsSync(join('sites', d, 'site.json'))) : [];
 if (!sites.length) { fail('no sites - the window cannot be proven'); }
 else {
-  const base = join(homedir(), '.portrox', 'tmp');
+  const base = pxTmp();
   mkdirSync(base, { recursive: true, mode: 0o700 });
   const box = mkdtempSync(join(base, 'px-postwin-'));
   const id = sites[0];
@@ -179,7 +180,7 @@ console.log('\n-- the interval control must not destroy its siblings --');
   t('it refuses to write blind when the read is empty', body.includes('refusing to write blind'));
   t('it merges into existing flags', body.includes('cfg.flags=cfg.flags||{}'));
   if (sites.length) {
-    const base2 = join(homedir(), '.portrox', 'tmp');
+    const base2 = pxTmp();
     mkdirSync(base2, { recursive: true, mode: 0o700 });
     const box2 = mkdtempSync(join(base2, 'px-secs-'));
     const id2 = sites[0];

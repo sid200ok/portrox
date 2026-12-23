@@ -13,8 +13,9 @@ import { readFileSync, writeFileSync, mkdirSync, chmodSync, existsSync, renameSy
 import { scryptSync, randomBytes, timingSafeEqual } from 'node:crypto';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
+import { pxHome } from '../core/paths.mjs';
 
-export const HOME = process.env.PORTROX_HOME || join(homedir(), '.portrox');
+export const HOME = pxHome();
 const FILE = join(HOME, 'auth.json');
 
 const ABS_TTL = 8 * 3600 * 1000;

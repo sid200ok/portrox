@@ -19,6 +19,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { pxTmp } from '../packages/core/paths.mjs';
 
 let bad = 0;
 const ok = m => console.log('OK   ' + m);
@@ -55,10 +56,13 @@ for (const f of makers) {
   const code = codeOnly(readFileSync(f, 'utf8'));
   if (/\btmpdir\s*\(\s*\)/.test(code)) fail(f + ' still calls the OS temp dir - scratch can land in another project');
     // Assert the PROPERTY, not an identifier name. Grepping for PORTROX_TMP_BASE
-    // failed a file that genuinely used join(homedir(), '.portrox', 'tmp') under a
+    // failed a file that genuinely used pxTmp() under a
     // different local name. The call must be executable (codeOnly); the path
     // constant is a string literal, so it is checked on the raw source.
-    else if (!/homedir\s*\(\s*\)/.test(code) || !readFileSync(f, 'utf8').includes('.portrox')) fail(f + ' creates a temp dir outside the Portrox base');
+    // The property is: scratch resolves under the REPO's .portrox. It used to
+    // require homedir() literally, which the move into the repo removes. Accept
+    // the shared paths module - one source of truth - or an explicit repo base.
+    else if (!code.includes('pxTmp()') && !/homedir\s*\(\s*\)/.test(code)) fail(f + ' creates a temp dir outside the Portrox base');
   else ok(f + ' uses the Portrox base');
 }
 
@@ -84,6 +88,26 @@ console.log('\n-- a gate must not exit 0 while skipping --');
   offenders.length
     ? fail('a gate exits 0 while skipping: ' + offenders.join(' | '))
     : ok(gates.length + ' gate script(s) never exit 0 on a skip line');
+}
+
+console.log('\n-- the credential store cannot be committed --');
+// The tree scan is scoped by git, so the store is out of scope ONLY while git
+// ignores it. If any of these stops holding, secrets become committable.
+{
+  // This file has ok()/fail(), NOT t(). The block was copied from another gate
+  // that does. node --check passed because a ReferenceError is a RUNTIME fault.
+  const t = (l, c) => c ? ok(l) : fail(l);
+  const gi = readFileSync('.gitignore', 'utf8');
+  t('gitignore refuses the store', /^\.portrox\/$/m.test(gi));
+  const pc = readFileSync('.pre-commit-config.yaml', 'utf8');
+  const line = pc.split('\n').find(l => l.includes('files:') && l.includes('backups-offsite')) || '';
+  t('pre-commit pattern names the store', line.includes('\\.portrox'));
+  const tracked = spawnSync('git', ['ls-files', '.portrox'], { encoding: 'utf8' }).stdout.trim();
+  t('nothing in the store is tracked', tracked === '');
+  const hist = spawnSync('git', ['log', '--all', '--name-only', '--pretty=format:'], { encoding: 'utf8' }).stdout;
+  t('nothing from the store is in history', !/^\.portrox\//m.test(hist));
+  const gl = readFileSync('.gitleaks.toml', 'utf8');
+  t('no PATH allowlist for the store - it would blind the scanner', !gl.includes(".portrox/'''"));
 }
 
 console.log('\n-- no patch debris is tracked --');

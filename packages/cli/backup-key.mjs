@@ -11,8 +11,9 @@ import { join } from 'node:path';
 import { homedir } from 'node:os';
 import { randomBytes, createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
+import { pxHome } from '../core/paths.mjs';
 
-const HOME = process.env.PORTROX_HOME || join(homedir(), '.portrox');
+const HOME = pxHome();
 const P = join(HOME, 'backup-key.json');
 export class KeyError extends Error { constructor(m, c) { super(m); this.code = c || 400; } }
 

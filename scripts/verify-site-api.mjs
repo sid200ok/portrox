@@ -28,13 +28,14 @@
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { pxHome } from '../packages/core/paths.mjs';
 
 let bad = 0;
 const ok = m => console.log('OK   ' + m);
 const fail = m => { bad++; console.log('FAIL ' + m); };
 const note = m => console.log('NOTE ' + m);
 
-const HOME = process.env.PORTROX_HOME || join(homedir(), '.portrox');
+const HOME = pxHome();
 let st = null;
 try { st = JSON.parse(readFileSync(join(HOME, 'state.json'), 'utf8')); } catch {}
 

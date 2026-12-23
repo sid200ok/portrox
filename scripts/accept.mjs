@@ -24,6 +24,7 @@ import { artifactDigest } from './artifact-digest.mjs';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
 import { spawnSync } from 'node:child_process';
+import { pxHome } from '../packages/core/paths.mjs';
 
 const F = 'docs/LAUNCH.md';
 if (!existsSync(F)) { console.log('FAIL ' + F + ' not found - run from the repo root'); process.exit(1); }
@@ -52,7 +53,7 @@ const openReq = allBoxes.filter(b => req(b) && !b.done);
 
 function studioUrl() {
   try {
-    const st = JSON.parse(readFileSync(join(homedir(), '.portrox', 'state.json'), 'utf8'));
+    const st = JSON.parse(readFileSync(join(pxHome(), 'state.json'), 'utf8'));
     return st.url || ('http://127.0.0.1:' + st.port);
   } catch { return null; }
 }

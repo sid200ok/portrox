@@ -19,9 +19,10 @@ import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
 import { BOOTSTRAP_FILES } from './supabase-mgmt.mjs';
+import { pxHome } from '../core/paths.mjs';
 export { BOOTSTRAP_FILES };
 
-export const HOME = process.env.PORTROX_HOME || join(homedir(), '.portrox');
+export const HOME = pxHome();
 const FILE = join(HOME, 'config.json');
 const GH_API = 'https://api.github.com';
 const GH_VER = '2026-03-10';

@@ -30,10 +30,11 @@ import * as TK from './ai-tasks.mjs'; // PORTROX_TASK_API
 import * as CO from './checkout.mjs'; // PORTROX_CHECKOUT_API // PORTROX_GH_ROUTES
 import * as AUTHSTORE from './auth-store.mjs';
 import { renderLogin, renderApp } from './studio-ui.mjs';
+import { pxHome } from '../core/paths.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = process.env.PORTROX_REPO || resolve(HERE, '../..');
-const HOME = process.env.PORTROX_HOME || join(homedir(), '.portrox');
+const HOME = pxHome();
 const HOST = '127.0.0.1';
 const STATE = join(HOME, 'state.json');
 const VERSION = '0.5.0';

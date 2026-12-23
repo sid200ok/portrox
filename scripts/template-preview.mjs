@@ -21,11 +21,12 @@ import { homedir } from 'node:os';
 import { mkdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import * as T from '../packages/core/templates.mjs';
+import { pxHome, pxTmp } from '../packages/core/paths.mjs';
 
 // Portrox scratch must never land in another project's tree. os.PORTROX_TMP_BASE
 // honours TMPDIR, which a different project's environment may set to its own
 // working directory. Prefer a Portrox-owned base, and create it 0700.
-const PORTROX_TMP_BASE = join(homedir(), '.portrox', 'tmp');
+const PORTROX_TMP_BASE = pxTmp();
 mkdirSync(PORTROX_TMP_BASE, { recursive: true, mode: 0o700 });
 
 
@@ -80,7 +81,7 @@ const html = '<!doctype html><html lang="en"><head><meta charset="utf-8">'
 
 // os.PORTROX_TMP_BASE honours TMPDIR, which another project's environment may point
 // inside ITS working tree. A preview must land somewhere Portrox owns.
-const base = join(homedir(), '.portrox', 'previews');
+const base = join(pxHome(), 'previews');
 mkdirSync(base, { recursive: true, mode: 0o700 });
 const dir = mkdtempSync(join(base, 'sheet-'));
 const out = join(dir, 'templates.html');

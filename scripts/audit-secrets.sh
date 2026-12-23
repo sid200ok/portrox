@@ -33,9 +33,26 @@ if [ "$p" -eq 1 ]; then log "OK probe fired"
 elif [ "$p" -eq 0 ]; then log "FAIL probe silent - allowlist too broad"; exit 2
 else log "FAIL probe harness error ($p)"; exit 2; fi
 
-hdr "Phase 1 - working tree"
+hdr "Phase 1 - working tree (git-visible files only)"
+# SCOPE BY GIT, NOT BY A PATH ALLOWLIST. The store moved into the repo, so
+# `gitleaks dir $PWD` saw files whose PURPOSE is to hold secrets. Excluding that
+# path blinded the scanner AND swallowed this script's own canary, which now lives
+# under TMPDIR inside the repo. The right scope is what git can commit: tracked
+# plus untracked-not-ignored. The store is gitignored, so it falls out with no
+# exemption and no blind spot. .env, dist/ and config.js stay scanned if visible.
+mkdir -p "$W/tree"
+{ git ls-files; git ls-files --others --exclude-standard; } | sort -u > "$W/list.txt"
+n=0
+while IFS= read -r f; do
+  [ -f "$f" ] || continue
+  mkdir -p "$W/tree/$(dirname "$f")"
+  cp -p "$f" "$W/tree/$f"
+  n=$((n+1))
+done < "$W/list.txt"
+log "scanning $n git-visible file(s)"
+if [ "$n" -eq 0 ]; then log "FAIL no files to scan - the tree scan would be vacuous"; exit 2; fi
 set +e
-gitleaks dir "$PWD" --config "$CFG" --redact --no-banner --exit-code 1 \
+gitleaks dir "$W/tree" --config "$CFG" --redact --no-banner --exit-code 1 \
   --report-format json --report-path "$W/tree.json" >&2
 rc=$?
 set -e

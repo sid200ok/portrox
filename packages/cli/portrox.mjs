@@ -13,10 +13,11 @@ import { homedir, platform } from 'node:os';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { publicSupabaseFor, maskedConfig } from './config-store.mjs';
+import { pxHome, installUnit, removeUnit } from '../core/paths.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, '../..');
-const HOME = process.env.PORTROX_HOME || join(homedir(), '.portrox');
+const HOME = pxHome();
 const STATE = join(HOME, 'state.json');
 const LOGDIR = join(HOME, 'logs');
 const LOG = join(LOGDIR, 'studio.log');
@@ -168,11 +169,11 @@ function cmdEnableAutostart() {
   const node = process.execPath;
   const cli = join(REPO, 'packages/cli/portrox.mjs');
   if (PLAT === 'linux' && systemdUser()) {
-    const dir = join(homedir(), '.config', 'systemd', 'user');
-    mkdirSync(dir, { recursive: true });
-    writeFileSync(join(dir, 'portrox.service'),
+    // CONTENT INSIDE THE REPO, symlink out. Writing the unit directly into
+    // ~/.config/systemd/user would replace the link with a real file and silently
+    // undo the migration. installUnit is the only writer.
+    installUnit('portrox.service',
       '[Unit]\nDescription=Portrox Studio (localhost, dynamic port)\nAfter=default.target\n\n[Service]\nType=oneshot\nRemainAfterExit=yes\nEnvironment=PORTROX_HOME=' + HOME + '\nEnvironment=PORTROX_REPO=' + REPO + '\nExecStart=' + node + ' ' + cli + ' start\nExecStop=' + node + ' ' + cli + ' stop\n\n[Install]\nWantedBy=default.target\n');
-    spawnSync('systemctl', ['--user', 'daemon-reload'], { stdio: 'inherit' });
     if (spawnSync('systemctl', ['--user', 'enable', 'portrox.service'], { stdio: 'inherit' }).status !== 0) die('systemctl enable failed');
     return ok('autostart ENABLED (systemd --user, next login)');
   }
@@ -206,7 +207,7 @@ function cmdDisableAutostart() {
     if (existsSync(u)) {
       spawnSync('systemctl', ['--user', 'disable', 'portrox.service'], { stdio: 'ignore' });
       spawnSync('systemctl', ['--user', 'stop', 'portrox.service'], { stdio: 'ignore' });
-      unlinkSync(u); spawnSync('systemctl', ['--user', 'daemon-reload'], { stdio: 'ignore' }); did = true;
+      removeUnit('portrox.service'); spawnSync('systemctl', ['--user', 'daemon-reload'], { stdio: 'ignore' }); did = true;
     }
   }
   if (PLAT === 'darwin') {
@@ -296,7 +297,7 @@ function cmdHelp() {
     ['stop', 'Stop daemon (verifies PID ownership first)'],
     ['restart', 'Stop then start; prints the new URL'],
     ['status', 'Daemon + account + projects + default-project readiness'],
-    ['logs', 'Tail ~/.portrox/logs/studio.log'],
+    ['logs', 'Tail (-f to follow) <repo>/.portrox/logs/studio.log'],
     ['enable-autostart', 'Register login autostart (systemd/launchd/Startup/shell)'],
     ['disable-autostart', 'Remove autostart registration'],
     ['build <site>|--all', 'Render static site(s) into dist/ (UI credentials injected)'],

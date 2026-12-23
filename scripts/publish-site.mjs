@@ -25,11 +25,12 @@ import { loadConfig, publicSupabaseFor } from '../packages/cli/config-store.mjs'
 import { resolveGitAuth } from '../packages/cli/git-auth.mjs';
 import * as DB from '../packages/cli/db-bridge.mjs';
 import * as GH from '../packages/cli/github-ops.mjs';
+import { pxTmp } from '../packages/core/paths.mjs';
 
 // Portrox scratch must never land in another project's tree. os.PORTROX_TMP_BASE
 // honours TMPDIR, which a different project's environment may set to its own
 // working directory. Prefer a Portrox-owned base, and create it 0700.
-const PORTROX_TMP_BASE = join(homedir(), '.portrox', 'tmp');
+const PORTROX_TMP_BASE = pxTmp();
 mkdirSync(PORTROX_TMP_BASE, { recursive: true, mode: 0o700 });
 
 

@@ -21,11 +21,12 @@
 # publish. verify-all.sh honours PORTROX_SKIP_LIVE=1 and defers that one step here.
 #
 # Offsite key custody: generated and held by the Studio key store
-# (~/.portrox/backup-key.json, 0600). No terminal secret prompt, no plaintext
+# ($PX_HOME/backup-key.json, 0600). No terminal secret prompt, no plaintext
 # passphrase file, no secret in argv. PORTROX_SKIP_OFFSITE=1 skips deliberately.
 #
 #   bash scripts/release.sh "commit message"
 set -uo pipefail
+
 cd "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 MSG="${1:-}"
 [ -n "$MSG" ] || { echo "usage: bash scripts/release.sh \"commit message\""; exit 2; }

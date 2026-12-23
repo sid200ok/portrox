@@ -12,8 +12,9 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync, chmodSync } from 'n
 import { join } from 'node:path';
 import { homedir } from 'node:os';
 import { createHash } from 'node:crypto';
+import { pxHome } from '../core/paths.mjs';
 
-const HOME = process.env.PORTROX_HOME || join(homedir(), '.portrox');
+const HOME = pxHome();
 const P = join(HOME, 'ai-provider.json');
 export const DEFAULT_BASE = 'https://integrate.api.nvidia.com/v1';
 export class AIError extends Error { constructor(m, c) { super(m); this.code = c || 400; } }
