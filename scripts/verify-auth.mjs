@@ -1,6 +1,6 @@
 /**
  * Auth lifecycle regression tests. Runs in a THROWAWAY PORTROX_HOME so the
- * real ~/.portrox/auth.json is never touched. Re-execs itself in the sandbox.
+ * real <repo>/.portrox/auth.json is never touched. Re-execs itself in the sandbox.
  */
 import { mkdtempSync, rmSync, mkdirSync } from 'node:fs';
 import { tmpdir, homedir } from 'node:os';

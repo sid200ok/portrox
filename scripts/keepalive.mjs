@@ -13,7 +13,7 @@
  *
  * This covers EVERY project in the config plus every site binding, RESTORES an
  * inactive project via the Management API, waits for health, then pings REST so
- * the activity is real. The management PAT stays in ~/.portrox at 0600 - it is
+ * the activity is real. The management PAT stays in <repo>/.portrox at 0600 - it is
  * NOT copied into a site repo's Actions secrets.
  *
  * A failure here is a FAILURE, not a skip: an unreachable project is the exact

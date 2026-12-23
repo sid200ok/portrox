@@ -1,6 +1,6 @@
 /**
  * Portrox local authentication.
- * ~/.portrox/auth.json (0600) in a 0700 dir. scrypt hashes, per-item salts.
+ * <repo>/.portrox/auth.json (0600) in a 0700 dir. scrypt hashes, per-item salts.
  * Sessions and reset tokens are in-memory and swept on every call.
  *
  * IMPORTANT: rotation status is derived from the PASSWORD, never the username.

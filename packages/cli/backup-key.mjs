@@ -1,6 +1,6 @@
 /**
  * Offsite backup key custody, UI-only. No terminal prompt ever asks for a secret.
- * Stored at ~/.portrox/backup-key.json 0600 inside the 0700 dir, exactly like the
+ * Stored at <repo>/.portrox/backup-key.json 0600 inside the 0700 dir, exactly like the
  * Supabase and GitHub tokens. The key is returned ONCE by generate() so the
  * browser can show it for copying into a password manager; it is never logged.
  * The key must ALSO live in your password manager - otherwise a dead machine

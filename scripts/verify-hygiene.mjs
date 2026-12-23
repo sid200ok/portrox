@@ -108,6 +108,11 @@ console.log('\n-- the credential store cannot be committed --');
   t('nothing from the store is in history', !/^\.portrox\//m.test(hist));
   const gl = readFileSync('.gitleaks.toml', 'utf8');
   t('no PATH allowlist for the store - it would blind the scanner', !gl.includes(".portrox/'''"));
+  // OWNER-FACING TEXT must name the real path. The Studio told the owner the
+  // backup key was at ~/.portrox/backup-key.json long after that tree was removed.
+  // If the machine dies and they look there, they find nothing.
+  const ui = readFileSync('packages/cli/studio-ui.mjs', 'utf8');
+  t('the Studio never names the removed ~/.portrox path', !ui.includes('~/.portrox'));
 }
 
 console.log('\n-- no patch debris is tracked --');
