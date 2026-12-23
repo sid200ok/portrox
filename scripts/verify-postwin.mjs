@@ -11,7 +11,7 @@
  * It also renders scratch copies to prove the interval default, an override,
  * the clamp, and the empty state - none of which the artifact alone shows.
  */
-import { readFileSync, existsSync, readdirSync, mkdirSync, mkdtempSync, cpSync, rmSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync, mkdirSync, mkdtempSync, cpSync, rmSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
 import { renderSite } from '../packages/core/render.mjs';
@@ -113,6 +113,11 @@ else {
     const dst = join(box, 'sites', id);
     mkdirSync(join(box, 'sites'), { recursive: true });
     cpSync(join(process.cwd(), 'sites', id), dst, { recursive: true });
+    // BUILD THE FIXTURE, do not inherit the owner's state. This asserted "with no
+    // posts" against a copy of the LIVE site, so it failed the moment a real post
+    // existed - and would block the first release after the owner adds content.
+    // Clear posts in the SCRATCH copy only; production is never touched.
+    try { unlinkSync(join(dst, 'data', 'posts.json')); } catch {}
     const out = join(box, 'out');
     await renderSite(dst, out);
     const h = readFileSync(join(out, 'index.html'), 'utf8');
