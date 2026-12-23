@@ -546,6 +546,14 @@ const server = createServer(async (req, res) => {
       // an unreadable palette and a traversal id - the same store the CLI uses.
       // CSS/HTML extraction is still terminal-only: the importer is a script with
       // top-level argv and exit, so its core must become a module first.
+      // The store has deleteTemplate; the daemon had no route, so the UI could
+      // never offer it. Same guarded block: session, CSRF, Host, Origin.
+      if (p === '/api/templates/delete') {
+        try {
+          const TPL = await import('../core/templates.mjs');
+          return json(200, TPL.deleteTemplate(String(b.id || ''), String(b.confirm || '')));
+        } catch (e) { return json(e.code || 400, { error: redact(e.message) }); }
+      }
       if (p === '/api/templates/save') {
         try {
           const TPL = await import('../core/templates.mjs');
@@ -633,6 +641,13 @@ const server = createServer(async (req, res) => {
         try {
           const PS = await import('../core/posts.mjs');
           return json(200, { posts: PS.loadPosts(REPO, decodeURIComponent(ps[1])) });
+        } catch (e) { return json(e.code || 400, { error: redact(e.message) }); }
+      }
+      // Edit needs the FULL token set, not a catalogue summary.
+      if (u.pathname === '/api/templates/read') {
+        try {
+          const TPL = await import('../core/templates.mjs');
+          return json(200, TPL.readTemplate(String(u.searchParams.get('id') || '')));
         } catch (e) { return json(e.code || 400, { error: redact(e.message) }); }
       }
       if (u.pathname === '/api/templates') {

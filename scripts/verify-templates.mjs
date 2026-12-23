@@ -149,6 +149,47 @@ rnd.includes('t.length > 60 && i > 0') ? ok('the renderer splits atoms from cate
   t2('paragraphs are separated', css.includes('.prose p{margin:0 0 1.05em}'));
   t2('narrow screens tighten the rhythm', css.includes('.prose h2{margin-top:1.9em'));
   t2('no conflicting older h2 rule survives', !css.includes('margin-top:34px'));
+  // THE OVERFLOW FIX. A grid item's automatic minimum is its MIN-CONTENT width,
+  // so a long URL forced the hero column past its fr share and pushed the page
+  // wider than the viewport. min-width:0 lets it shrink and the text wrap inside.
+  // overflow:hidden on the window CLIPPED the text instead of fitting it.
+  t2('hero columns can shrink below min-content', css.includes('.hero-split>*{min-width:0}'));
+  t2('the post window can shrink and is capped', css.includes('.postwin{position:relative;min-width:0;max-width:100%'));
+  t2('the stage can shrink', css.includes('.postwin .poststage{min-width:0}'));
+  t2('the image cannot exceed its column', css.includes('.postslide img{max-width:100%}'));
+  t2('prose wraps long tokens', css.includes('.prose{max-width:74ch;min-width:0;overflow-wrap:break-word}'));
+  t2('the window no longer CLIPS its text', !/\.postwin\{[^}]*overflow:hidden/.test(css));
+}
+
+// REACHABILITY. The store had deleteTemplate and readTemplate; the daemon had no
+// routes and the UI no controls, so the owner could not edit or delete a template.
+// A store function with no entry point is not a feature.
+{
+  const dm = readFileSync('packages/cli/studio-daemon.mjs', 'utf8');
+  const ui = readFileSync('packages/cli/studio-ui.mjs', 'utf8');
+  const t3 = (l, c) => c ? ok(l) : fail(l);
+  t3('the read route exists', dm.includes("'/api/templates/read'"));
+  t3('the delete route exists', dm.includes("'/api/templates/delete'"));
+  t3('each route appears exactly once', (dm.match(/'\/api\/templates\/delete'/g) || []).length === 1);
+  t3('delete calls the guarded store', dm.includes('TPL.deleteTemplate('));
+  t3('delete passes the confirmation through', dm.includes("String(b.confirm || '')"));
+  const gi = dm.indexOf("req.method === 'GET'");
+  t3('delete sits in the POST block', dm.indexOf("'/api/templates/delete'") > gi);
+  t3('the row offers Edit', ui.includes('data-act="tpledit"'));
+  t3('the row offers Delete', ui.includes('data-act="tpldel"'));
+  t3('the default template has no Delete button', ui.includes("c.id==='midnight'?'':"));
+  t3('the token editor exists', ui.includes('id="tpl-json"'));
+  t3('the actions exist', ui.includes("a==='tpledit'") && ui.includes("a==='tplsave'") && ui.includes("a==='tpldel'"));
+  t3('delete asks for the id before calling', ui.includes("prompt('Type '+id+' to delete"));
+  t3('the actions call the routes', ui.includes("api('/api/templates/read?id=") && ui.includes("api('/api/templates/delete'"));
+  // MEASURED, not positioned. indexOf proves placement, not that the guard fires.
+  // The same correction was made for pause/resume; a new route needs it too.
+  const st = JSON.parse(readFileSync('.portrox/state.json', 'utf8'));
+  const base = 'http://127.0.0.1:' + st.port;
+  const d = await fetch(base + '/api/templates/delete', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+  t3('delete without CSRF is refused (' + d.status + ')', d.status === 403);
+  const r = await fetch(base + '/api/templates/read?id=midnight');
+  t3('read without a session is refused (' + r.status + ')', r.status === 401);
 }
 
 note('identity and contrast are measured on the RESOLVED set, with live overrides present.');

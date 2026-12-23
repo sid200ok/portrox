@@ -531,7 +531,9 @@ function vSettings(){
       var worst=txt.length?txt.reduce(function(m,r){return r.ratio<m.ratio?r:m},txt[0]):{ratio:'?',pair:'?'};
       var on=st.template===c.id;
       return '<div class="card" style="margin-top:12px"><header><h3>'+h(c.label)+'</h3>'
-        +(on?'<span class="pill ok">applied</span>':'<button class="btn sm pri" data-act="tplapply" data-id="'+h(c.id)+'">Apply</button>')+'</header>'
+        +(on?'<span class="pill ok">applied</span>':'<button class="btn sm pri" data-act="tplapply" data-id="'+h(c.id)+'">Apply</button>')
+        +' <button class="btn sm" data-act="tpledit" data-id="'+h(c.id)+'">Edit</button>'
+        +(c.id==='midnight'?'':' <button class="btn sm" data-act="tpldel" data-id="'+h(c.id)+'">Delete</button>')+'</header>'
         +'<div style="margin:6px 0">'+sw+'</div>'
         +'<p class="note">'+h(c.id)+(c.light?' · light':' · dark')+' · worst text contrast '+h(String(worst.ratio))+' ('+h(worst.pair)+')</p></div>';
     }).join('');
@@ -543,6 +545,10 @@ function vSettings(){
       +'<div class="hr"></div><div class="row wrap"><div class="field"><label>Upload a template (.json)</label>'
       +'<input class="inp" type="file" id="tpl-file" accept=".json,application/json"></div>'
       +'<button class="btn" data-act="tplup">Upload JSON</button></div>'
+      +'<div class="hr"></div><div class="field"><label>Edit tokens (JSON) - Edit a template to load it here</label>'
+      +'<textarea class="inp" id="tpl-json" rows="10" spellcheck="false" placeholder="{ &quot;id&quot;: &quot;mytheme&quot;, ... }"></textarea></div>'
+      +'<div class="row wrap"><button class="btn pri" data-act="tplsave">Save tokens</button></div>'
+      +'<p class="note">Hex tokens only; raw CSS is refused. The default template cannot be deleted. Delete asks you to type the id.</p>'
       +'<p class="note">A template is a validated token set. Non-hex tokens, unknown tokens, a raw css field and palettes below WCAG are refused before anything is written. Extracting from .css or .html is terminal-only for now: node scripts/template-import.mjs &lt;file&gt;.</p>'
       +(T.err?'<div class="alert err" style="margin-top:10px">'+h(T.err)+'</div>':'')
       +(st.superseded&&st.superseded.length?'<p class="note">legacy colour fields superseded: '+h(st.superseded.join(', '))+'</p>':'')
@@ -1101,6 +1107,24 @@ function bind(){
 
 /* ---------- actions ---------- */
 function act(a,id,btn){
+  if(a==='tpledit'){
+    return api('/api/templates/read?id='+encodeURIComponent(id)).then(function(t){
+      $('tpl-json').value=JSON.stringify(t,null,2);
+      toast('Loaded '+id+' - edit the tokens and Save','ok');
+    }).catch(function(x){toast(x.message,'err')});
+  }
+  if(a==='tplsave'){
+    var o; try { o=JSON.parse($('tpl-json').value); } catch(e){ toast('Not valid JSON: '+e.message,'err'); return }
+    return api('/api/templates/save',{template:o}).then(function(){
+      toast('Saved '+o.id,'ok'); return api('/api/templates').then(function(j){S.tpl.catalogue=j.catalogue;S.tpl.sites=j.sites;render()});
+    }).catch(function(x){toast(x.message,'err')});
+  }
+  if(a==='tpldel'){
+    var c=prompt('Type '+id+' to delete this template:'); if(c!==id){toast('Confirmation must equal the id','err');return}
+    return api('/api/templates/delete',{id:id,confirm:c}).then(function(){
+      toast('Deleted '+id,'ok'); return api('/api/templates').then(function(j){S.tpl.catalogue=j.catalogue;S.tpl.sites=j.sites;render()});
+    }).catch(function(x){toast(x.message,'err')});
+  }
   if(a==='mdfetch'){
     var sid=$('md-site').value, u=($('md-url').value||'').trim();
     if(!u){toast('Paste an https image link','err');return}
