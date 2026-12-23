@@ -1043,7 +1043,8 @@ function vPosts(){
     +'<div class="hr"></div><div class="row wrap"><div class="field"><label>Rotation interval, seconds (3-120)</label>'
     +'<input class="inp" type="number" id="ps-secs" min="3" max="120" step="1" placeholder="leave blank to keep current"></div>'
     +'<button class="btn" data-act="pssecs">Save interval</button></div>'
-    +'<p class="note">Default 10s. Applies to the live posts window on the home page. Build and Publish to ship it.</p>'
+    +'<p class="note">Default 10s. Build and Publish to ship it.</p>'
+    +'<p class="note"><b>The home-page window appears only when at least one post exists.</b> With zero posts the intro spans the full width and no window is rendered - so an empty box never tells a visitor to use the Studio. Rotation needs two or more posts.</p>'
     +(P.posts&&P.posts.length?'<div class="tblwrap" style="margin-top:14px"><table><thead><tr><th>Post</th><th>Kind</th><th>Source</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<p class="note" style="margin-top:12px">No posts loaded.</p>')
     +'<p class="note">Adding or removing does not rebuild. Use Build, then Publish, to ship it.</p>'
     +'</div>';

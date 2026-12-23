@@ -166,6 +166,10 @@ console.log('\n-- the interval control must not destroy its siblings --');
   const i = ui.indexOf("a==='pssecs'");
   const body = i < 0 ? '' : ui.slice(i, i + 1600);
   t('the interval control exists', i > 0);
+  // DISCOVERABILITY: the window is conditional, and nothing told the owner so.
+  // After cleaning up probes the feature looked removed. The panel must say it.
+  t('the panel states the window needs at least one post', ui.includes('appears only when at least one post exists'));
+  t('the panel states rotation needs two posts', ui.includes('Rotation needs two or more posts'));
   t('it LOADS site.json before writing (source assertion)', body.includes("/site.json')") && body.indexOf("/site.json')") < body.indexOf('/api/content/write'));
   t('it refuses to write blind when the read is empty', body.includes('refusing to write blind'));
   t('it merges into existing flags', body.includes('cfg.flags=cfg.flags||{}'));
