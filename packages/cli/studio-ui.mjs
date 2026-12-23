@@ -844,10 +844,11 @@ function vSettings(){
       +'<div class="field"><label>Alt text</label><input class="inp" id="md-alt" placeholder="Describe the image"></div>'
       /* The DB constraint already allows these four. Offering a purpose the
          backend refuses would be a dead control, so the list is exactly the
-         constraint - not a list I invented. 'post' and video need a migration
-         and a hosting decision respectively; they are not offered here. */
+         constraint - not a list I invented. 'post' landed in migration
+         20261224010000; video is a LINK, not bytes, so it is not a media kind. */
       +'<div class="field"><label>Purpose</label><select class="inp" id="md-kind">'
       +'<option value="attachment">Attachment / gallery</option>'
+      +'<option value="post">Post image</option>'
       +'<option value="avatar">Profile photo</option>'
       +'<option value="cover">Cover</option>'
       +'<option value="background">Background</option>'

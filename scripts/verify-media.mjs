@@ -89,6 +89,54 @@ await mustThrow(() => MD.uploadMedia(REPO, site, 'big.png', Buffer.alloc(MD.MAX_
 }
 await mustThrow(() => MD.deleteMedia(REPO, site, NAME, 'wrong'), /confirmation/, 'delete wrong confirm');
 
+console.log('\n-- the offered kinds are exactly the DB constraint --');
+// A purpose the backend refuses is a DEAD CONTROL. Assert the UI list against the
+// LIVE constraint, not against a list I typed.
+{
+  const C = await import('../packages/cli/config-store.mjs');
+  const M = await import('../packages/cli/supabase-mgmt.mjs');
+  const ref = C.loadConfig().supabase.default_project_ref;
+  const r = await M.runQuery(C.accessToken(), ref,
+    `select pg_get_constraintdef(oid) as def from pg_constraint
+     where conrelid='public.media'::regclass and conname='media_kind_check'`, { read_only: true });
+  const def = String(r[0] && r[0].def || '');
+  t('the kind constraint exists', def.length > 0);
+  const kinds = [...def.matchAll(/'([a-z_]+)'::text/g)].map(m => m[1]);
+  const uniq = [...new Set(kinds)];
+  console.log('     DB kinds: ' + uniq.join(', '));
+  t("'post' is allowed by the DB", uniq.includes('post'));
+  const ui = readFileSync(join(REPO, 'packages/cli/studio-ui.mjs'), 'utf8');
+  const sel = ui.slice(ui.indexOf('id="md-kind"'), ui.indexOf('id="md-kind"') + 900);
+  const offered = [...sel.matchAll(/<option value="([a-z_]+)"/g)].map(m => m[1]);
+  console.log('     UI kinds: ' + offered.join(', '));
+  const dead = offered.filter(k => !uniq.includes(k));
+  const missing = uniq.filter(k => !offered.includes(k));
+  t('no offered kind is refused by the DB', dead.length === 0, dead.join(', '));
+  t('every DB kind is offered', missing.length === 0, missing.join(', '));
+}
+
+// PERMITTED IS NOT WORKING. The constraint allows 'post' and the UI offers it,
+// but nothing uploaded one. Prove the whole path: store -> DB row with kind=post
+// -> file on disk -> cleaned up.
+{
+  const NM = 'zz-post-kind.png';
+  const png = Buffer.alloc(64);
+  Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]).copy(png, 0);
+  let up = null, err = '';
+  try { up = await MD.uploadMedia(REPO, site, NM, png.toString('base64'), { alt: 'Post kind probe', kind: 'post' }); }
+  catch (e) { err = e.message.slice(0, 90); }
+  t("a 'post' image UPLOADS", !!up, err);
+  if (up) {
+    const rows = await MD.dbRows(site);
+    const row = rows.find(r => r.storage_path === 'assets/media/' + NM);
+    t('the DB row exists', !!row);
+    t("the DB row kind is 'post'", !!row && row.kind === 'post', row ? String(row.kind) : 'no row');
+    t('the file is on disk', existsSync(join(REPO, 'sites', site, 'assets', NM)));
+    try { await MD.deleteMedia(REPO, site, NM, NM); } catch (e) { fail('post cleanup threw: ' + e.message); }
+    t('the post probe is cleaned up', !existsSync(join(REPO, 'sites', site, 'assets', NM)));
+  }
+}
+
 console.log('\n-- cleanup --');
 try {
   await MD.deleteMedia(REPO, site, NAME, NAME);
