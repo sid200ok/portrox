@@ -82,7 +82,7 @@ for (const [f, want] of [['state.json', '600'], ['auth.json', '600']]) {
   m === want ? ok(f + ' ' + want) : fail(f + ' mode ' + m);
 }
 const dm = (statSync(HOME).mode & 0o777).toString(8);
-dm === '700' ? ok('~/.portrox 0700') : fail('dir mode ' + dm);
+dm === '700' ? ok('the store dir is 0700 (' + HOME + ')') : fail('dir mode ' + dm);
 
 const health = curl(['-fsS', st.url + '/api/health']);
 health.status === 0 ? ok('health ' + health.stdout.trim()) : fail('health unreachable');
