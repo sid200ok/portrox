@@ -70,6 +70,8 @@ node scripts/run-gate.mjs scripts/verify-intro-limits.mjs || stop "the intro lim
 
 step "media round trip"
 node scripts/run-gate.mjs scripts/verify-media.mjs || stop "media pipeline does not round-trip safely"
+step "photo by link (SSRF guard)"
+node scripts/run-gate.mjs scripts/verify-fetch-image.mjs || stop "the image fetch guard is bypassable"
 
 step "inbox round trip"
 node scripts/run-gate.mjs scripts/verify-inbox.mjs || stop "inbox does not round-trip safely"
