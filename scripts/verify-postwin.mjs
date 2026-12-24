@@ -17,6 +17,7 @@ import { homedir } from 'node:os';
 import { renderSite } from '../packages/core/render.mjs';
 import * as P from '../packages/core/posts.mjs';
 import { pxTmp } from '../packages/core/paths.mjs';
+import { has } from './lib/css-rule.mjs';
 
 let bad = 0;
 const ok = m => console.log('OK   ' + m);
@@ -151,7 +152,13 @@ else {
     // slides could not grow, so a long caption squeezed the image or spilled.
     // Assert the layout RULES, and render a 300-char caption to prove it survives.
     const css = readFileSync(join(out2, 'assets', 'portrox.css'), 'utf8');
-    t('the stage is a grid, not a fixed ratio', css.includes('.postwin .poststage{position:relative;display:grid}'));
+    // PROPERTY, NOT RULE TEXT. This compared the whole declaration block, so
+    // merging min-width:0 into the same rule broke it while the layout was correct.
+    // Third occurrence of this class in this file's family. A helper checks that a
+    // selector's block CONTAINS a declaration, whatever else is merged into it.
+    const rule = (sel, decl) => has(css, sel, decl);
+    t('the stage is a grid, not a fixed ratio', rule('.postwin .poststage', 'display:grid'));
+    t('the stage is positioned', rule('.postwin .poststage', 'position:relative'));
     t('slides share one cell so the stage grows', css.includes('grid-area:1/1'));
     t('the image keeps its own ratio', css.includes('aspect-ratio:16/10'));
     t('the caption is NOT cropped - the owner wrote it', !css.includes('-webkit-line-clamp'));

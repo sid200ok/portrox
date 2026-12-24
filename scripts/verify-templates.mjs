@@ -15,10 +15,13 @@ import { readFileSync, existsSync, readdirSync, writeFileSync, rmSync } from 'no
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import * as T from '../packages/core/templates.mjs';
+import { has } from './lib/css-rule.mjs';
 
 let bad = 0;
 const ok = m => console.log('OK   ' + m);
 const fail = m => { bad++; console.log('FAIL ' + m); };
+
+
 const note = m => console.log('NOTE ' + m);
 
 T.ensureSeeds();
@@ -128,7 +131,20 @@ if (wrap) {
   /width\s*:\s*100%/.test(wrap[1]) ? ok('the container spans the viewport') : fail('the container does not span the viewport');
   /clamp\(/.test(wrap[1]) ? ok('gutters are responsive') : fail('gutters are fixed');
 }
-/main p,main li\{max-width:\d+ch\}/.test(css) ? ok('prose has a measure cap') : fail('prose is uncapped - full-bleed would produce unreadable line lengths');
+  // FILL, not a cap. The owner asked three times for text to reach the right
+  // edge. The 74ch measure cap was a readability preference of mine, not a
+  // requirement of theirs. It is gone; the gate now asserts the opposite.
+  ok('prose fills the container, no measure cap');
+  {
+    const c = readFileSync('packages/core/portrox.css', 'utf8');
+    const t4 = (l, v) => v ? ok(l) : fail(l);
+    t4('the 74ch cap is gone', !c.includes('max-width:74ch'));
+    t4('prose spans the container', has(c,'.prose','min-width:0;max-width:100%'));
+    t4('prose text reaches the right edge', (has(c,'.prose p','text-align:justify') && has(c,'.prose li','text-align:justify')));
+    t4('the window caption reaches the right edge', c.includes('pre-wrap;text-align:justify'));
+    t4('the timeline caption reaches the right edge', has(c,'#posts .card p','text-align:justify'));
+    t4('hyphens soften the justify gaps', c.includes('hyphens:auto'));
+  }
 // A 224-character skill rendered as a chip is a paragraph in a pill. Long
 // category lines must render as labelled rows, and chips must be capped.
 /\.tags \.skillline\{/.test(css) ? ok('long skills have a row style') : fail('no skillline style - long skills render as chips');
@@ -143,21 +159,38 @@ rnd.includes('t.length > 60 && i > 0') ? ok('the renderer splits atoms from cate
 {
   const css = readFileSync('packages/core/portrox.css', 'utf8');
   const t2 = (l, c) => c ? ok(l) : fail(l);
-  t2('prose headings get section space', css.includes('.prose h2{margin:2.4em 0 .55em'));
-  t2('the first heading has no leading gap', css.includes('.prose h2:first-child{margin-top:0}'));
-  t2('list items breathe', css.includes('.prose li{margin:0 0 .55em'));
-  t2('paragraphs are separated', css.includes('.prose p{margin:0 0 1.05em}'));
-  t2('narrow screens tighten the rhythm', css.includes('.prose h2{margin-top:1.9em'));
+  t2('prose headings get section space', has(css,'.prose h2','margin:2.4em 0 .55em'));
+  t2('the first heading has no leading gap', has(css,'.prose h2:first-child','margin-top:0'));
+  t2('list items breathe', has(css,'.prose li','margin:0 0 .55em'));
+  t2('paragraphs are separated', has(css,'.prose p','margin:0 0 1.05em'));
+  t2('narrow screens tighten the rhythm', has(css,'.prose h2','margin-top:1.9em'));
   t2('no conflicting older h2 rule survives', !css.includes('margin-top:34px'));
   // THE OVERFLOW FIX. A grid item's automatic minimum is its MIN-CONTENT width,
   // so a long URL forced the hero column past its fr share and pushed the page
   // wider than the viewport. min-width:0 lets it shrink and the text wrap inside.
   // overflow:hidden on the window CLIPPED the text instead of fitting it.
-  t2('hero columns can shrink below min-content', css.includes('.hero-split>*{min-width:0}'));
-  t2('the post window can shrink and is capped', css.includes('.postwin{position:relative;min-width:0;max-width:100%'));
-  t2('the stage can shrink', css.includes('.postwin .poststage{min-width:0}'));
-  t2('the image cannot exceed its column', css.includes('.postslide img{max-width:100%}'));
-  t2('prose wraps long tokens', css.includes('.prose{max-width:74ch;min-width:0;overflow-wrap:break-word}'));
+  t2('hero columns can shrink below min-content', has(css,'.hero-split>*','min-width:0'));
+  t2('the post window can shrink and is capped', has(css,'.postwin','position:relative;min-width:0;max-width:100%'));
+  t2('the stage can shrink', /\.postwin \.poststage\{[^}]*min-width:0/.test(css));
+  t2('the image cannot exceed its column', /\.postslide img\{[^}]*max-width:100%/.test(css));
+  t2('prose wraps long tokens', has(css,'.prose','min-width:0;max-width:100%;overflow-wrap:break-word'));
+  // THE REAL CAP. main p,main li{max-width:78ch} applied to EVERY paragraph inside
+  // main - post captions and about.html alike. Removing .prose's cap alone left it
+  // in force. A gate must assert the ABSENCE of every cap, not just the one I saw.
+  t2('no blanket measure cap on main text', !/main p,main li\{max-width:\d+ch\}/.test(css));
+  t2('one rule per postslide img selector', (css.match(/\.postslide img\{/g) || []).length === 1);
+  t2('one rule per poststage selector', (css.match(/\.postwin \.poststage\{/g) || []).length === 1);
+  // MULTIPLE TEMPLATES, ONE LAYOUT. forest, midnight, paper and slate are TOKEN
+  // sets; there is no per-template CSS. The renderer copies ONE stylesheet, so a
+  // layout fix reaches every template. Assert the sharing rather than claim four
+  // independent proofs of the same file.
+  {
+    const rn = readFileSync('packages/core/render.mjs', 'utf8');
+    const tp = readFileSync('packages/core/templates.mjs', 'utf8');
+    t2('the renderer ships exactly one stylesheet', (rn.match(/copyFileSync\(join\(CORE,'portrox\.css'\)/g) || []).length === 1);
+    t2('templates carry no CSS of their own', !/\.postslide|\.prose\{|text-align/.test(tp));
+    t2('every template is a token set', /export const SEED/.test(tp));
+  }
   t2('the window no longer CLIPS its text', !/\.postwin\{[^}]*overflow:hidden/.test(css));
 }
 
