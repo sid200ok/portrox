@@ -8,6 +8,7 @@ import { loadConfig, publicSupabaseFor } from '../packages/cli/config-store.mjs'
 import * as IB from '../packages/cli/inbox-store.mjs';
 import * as CO from '../packages/cli/checkout.mjs';
 import * as PAY from '../packages/cli/payment-providers.mjs';
+import { rfetch } from './lib/rpc-retry.mjs';
 const PX_AV = await import('../packages/core/availability.mjs');
 const PX_RULES = PX_AV.loadRules('sid200ok.github.io');
 
@@ -24,7 +25,7 @@ const must = async (fn, re, label) => {
   catch (e) { rx.test(e.message) ? ok(label + ' refused') : fail(label + ' wrong error: ' + e.message); }
 };
 const rpc = async (name, body) => {
-  const r = await fetch(pub.url + '/rest/v1/rpc/' + name, {
+  const r = await rfetch(pub.url + '/rest/v1/rpc/' + name, {
     method: 'POST',
     headers: { apikey: pub.publishable_key, Authorization: 'Bearer ' + pub.publishable_key, 'Content-Type': 'application/json' },
     body: JSON.stringify(body)

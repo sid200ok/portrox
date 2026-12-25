@@ -69,7 +69,8 @@ try {
   const orphan = remote.filter(v => local.includes(v) === false);
   const missing = local.filter(v => remote.includes(v) === false);
   ok('migrations recorded server-side: ' + remote.length + ' (local files: ' + local.length + ')');
-  if (orphan.length) note('DRIFT: ' + orphan.length + ' remote version(s) have no local file: ' + orphan.join(', '));
+  // The classification below replaces this line. Printing BOTH said 'drift' and
+  // 'not drift' about the same versions - two reports disagreeing is worse than one.
 
 // The apply path was made name-aware; this report was NOT, so a known change kept
 // printing as drift forever - and that is where a genuine drift would hide. Classify
