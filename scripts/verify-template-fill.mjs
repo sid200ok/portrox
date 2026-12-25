@@ -76,6 +76,22 @@ try {
     t(tpl + ': content is not hidden behind the bar', /body\{padding-bottom:calc\(64px/.test(css));
     t(tpl + ': the bar is a bottom grid on compact screens', css.includes('grid-auto-flow:column'));
     t(tpl + ': the secondary item leaves the mobile bar', css.includes('.nav-sec{display:none}'));
+    // ONE declaration per property. I removed this drift from .prose h2 and then
+    // reintroduced it in the nav: base padding/font-size competing with the media
+    // query. Sizing must live in ONE place. And a rule for a class nothing carries
+    // is dead CSS from my own change.
+    // TWO media queries legitimately set font-size for different breakpoints -
+    // that is responsive design, not drift. Counting occurrences demanded 1 and
+    // would fail on correct CSS. The drift was BASE + media query applying at the
+    // SAME width, so assert the base no longer competes.
+    t(tpl + ': the competing base nav sizing is gone', !css.includes('font-size:14px;padding:8px 11px'));
+    t(tpl + ': the desktop breakpoint sizes the nav', css.includes('.nav-links a{padding:8px 12px;border-radius:10px;font-size:13.5px}'));
+    t(tpl + ': no dead .cta nav rule', !css.includes('.nav-links a.cta'));
+    // On the secondary page itself the bar must still show a selected tab.
+    const aw = readFileSync(join(out, 'about-website.html'), 'utf8');
+    const awNav = (aw.match(/<div class="nav-links">([\s\S]*?)<\/div>/) || [])[1] || '';
+    const cur = (awNav.match(/<a[^>]*aria-current="page"[^>]*>/) || [''])[0];
+    t(tpl + ': the current secondary tab is NOT hidden', cur.length > 0 && !cur.includes('nav-sec'));
   }
 } catch (e) { fail('render threw: ' + e.message); }
 finally { try { rmSync(box, { recursive: true, force: true }); } catch {} }

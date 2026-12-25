@@ -119,7 +119,7 @@ export async function renderSite(siteDir, outDir) {
     // svg()), so the label is the accessible name - never an icon-only control.
     const link = (href, label, key, icon, sec) => '<a href="' + B + href + '"'
       + (o.active === key ? ' aria-current="page"' : '')
-      + (sec ? ' class="nav-sec"' : '') + '>'
+      + (sec && o.active !== key ? ' class="nav-sec"' : '') + '>'
       + '<span class="nav-i" aria-hidden="true">' + svg(icon, 18) + '</span>'
       + '<span class="nav-l">' + label + '</span></a>';
     const tabs = [link('index.html','Home','home','home')];

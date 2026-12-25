@@ -19,10 +19,11 @@ img{max-width:100%;display:block}
 .brand{font-weight:800;letter-spacing:-.02em;color:var(--fg);font-size:18px}
 .brand span{color:var(--acc)}
 .nav-links{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-.nav-links a{color:var(--dim);font-size:14px;font-weight:600;padding:8px 11px;border-radius:9px}
+/* Sizing lives in the PRODUCTION NAV media queries only. Two declarations for
+   one property is how a layout drifts - the same rule applied to .prose h2. */
+.nav-links a{color:var(--dim);font-weight:600}
 .nav-links a:hover{color:var(--acc);background:color-mix(in srgb, var(--acc) 7%, transparent);text-decoration:none}
 .nav-links a[aria-current=page]{color:var(--acc);background:color-mix(in srgb, var(--acc) 8%, transparent)}
-.nav-links a.cta{background:color-mix(in srgb, var(--acc) 10%, transparent);color:var(--acc);border:1px solid color-mix(in srgb, var(--acc) 27%, transparent)}
 .hero{padding:82px 0 58px;text-align:center;background:radial-gradient(ellipse at 50% -10%,color-mix(in srgb, var(--acc) 45%, var(--bg)) 0%,transparent 62%)}
 .pill{display:inline-flex;align-items:center;gap:8px;padding:5px 13px;border-radius:999px;background:color-mix(in srgb, var(--acc) 8%, transparent);border:1px solid color-mix(in srgb, var(--acc) 27%, transparent);color:var(--acc);font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
 .pill i{width:7px;height:7px;border-radius:50%;background:var(--ok);display:inline-block}
@@ -209,7 +210,6 @@ footer{border-top:1px solid var(--line);padding:30px 0;color:var(--dim);font-siz
   .nav-links a .nav-l{white-space:normal;line-height:1.15;max-width:100%;overflow-wrap:anywhere}
   .nav-links a[aria-current=page]{background:color-mix(in srgb, var(--acc) 12%, transparent);color:var(--acc)}
   .nav-links a[aria-current=page]::after{display:none}
-  .nav-links a.cta{background:none;border:0}
   /* SECONDARY: hidden from the bar, still in the footer on every page. */
   .nav-sec{display:none}
   footer{padding-bottom:22px}
