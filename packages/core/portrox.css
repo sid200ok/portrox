@@ -15,8 +15,12 @@ img{max-width:100%;display:block}
 .skip{position:absolute;left:-9999px;top:0;background:var(--acc);color:var(--on-acc);padding:10px 16px;font-weight:700;z-index:999}
 .skip:focus{left:0}
 .nav{position:sticky;top:0;z-index:50;background:color-mix(in srgb, var(--bg) 88%, transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
-.nav-in{display:flex;align-items:center;justify-content:space-between;gap:16px;height:62px}
-.brand{font-weight:800;letter-spacing:-.02em;color:var(--fg);font-size:18px}
+/* min-height, not height. A hard height clips the brand and links when text is
+   zoomed or the system font is large. Wrap instead of cut. */
+.nav-in{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:62px;flex-wrap:wrap;padding:6px 0}
+/* A flex item's automatic minimum is min-content. At large text the brand
+   pushed the bar past the viewport. min-width:0 + wrap lets it shrink instead. */
+.brand{font-weight:800;letter-spacing:-.02em;color:var(--fg);font-size:18px;min-width:0;overflow-wrap:anywhere}
 .brand span{color:var(--acc)}
 .nav-links{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 /* Sizing lives in the PRODUCTION NAV media queries only. Two declarations for
@@ -193,8 +197,8 @@ footer{border-top:1px solid var(--line);padding:30px 0;color:var(--dim);font-siz
 
 @media (max-width:760px){
   /* The bar is FIXED at the bottom, so reserve space or it covers the footer. */
-  body{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
-  .nav-in{height:56px}
+  body{padding-bottom:calc(70px + env(safe-area-inset-bottom,0px))}
+  .nav-in{min-height:56px}
   .nav-links{
     position:fixed;left:0;right:0;bottom:0;z-index:60;
     display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:0;
@@ -207,7 +211,12 @@ footer{border-top:1px solid var(--line);padding:30px 0;color:var(--dim);font-siz
     min-height:56px;min-width:44px;padding:6px 2px;border-radius:12px;
     font-size:10.5px;font-weight:700;letter-spacing:.01em;text-align:center;
   }
-  .nav-links a .nav-l{white-space:normal;line-height:1.15;max-width:100%;overflow-wrap:anywhere}
+  /* ICON-ONLY on mobile, by owner directive. The accessible name lives on the
+     anchor's aria-label, so hiding the label is safe. It also makes the bar height
+     DETERMINISTIC: no text to grow under text-only zoom, so the reserved body space
+     below stays correct. Five primary items - inside Material 3's 3-5. */
+  .nav-links a .nav-l{display:none}
+  .nav-links a .nav-i svg{width:22px;height:22px}
   .nav-links a[aria-current=page]{background:color-mix(in srgb, var(--acc) 12%, transparent);color:var(--acc)}
   .nav-links a[aria-current=page]::after{display:none}
   /* SECONDARY: hidden from the bar, still in the footer on every page. */

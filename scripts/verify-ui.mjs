@@ -3,7 +3,7 @@
  * the REAL surface. No substring heuristics; no assertions on dead code.
  */
 import { renderApp, renderLogin } from '../packages/cli/studio-ui.mjs';
-import { mkdtempSync, writeFileSync, rmSync, mkdirSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, readFileSync, rmSync, mkdirSync } from 'node:fs';
 import { tmpdir, homedir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -207,5 +207,18 @@ try {
 } finally {
   try { rmSync(box, { recursive: true, force: true }); } catch {}
 }
+
+// The guide belongs to the STUDIO, not the published site - it was asserted in
+// verify-template-fill with a literal `true`, which cannot fail and measured the
+// wrong artifact. Here it is measured where it lives, and the nesting is checked:
+// the first attempt closed .grid.g2 early and left a div open.
+{
+  const ui = readFileSync('packages/cli/studio-ui.mjs', 'utf8');
+  const t2 = (l, c) => c ? ok(l) : fail(l);
+  t2('the ratio guide is present', ui.includes('Ratio guide.'));
+  t2('it states a ratio per purpose', /Post image 16:10/.test(ui) && /Avatar 1:1/.test(ui) && /Cover \/ background 16:9/.test(ui));
+  t2('no unbalanced grid insert survives', !ui.includes('</div><div class="grid"><p class="note">'));
+}
+
 console.log('\n' + (bad === 0 ? 'UI OK' : 'UI BAD=' + bad));
 process.exit(bad === 0 ? 0 : 1);

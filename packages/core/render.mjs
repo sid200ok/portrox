@@ -117,7 +117,11 @@ export async function renderSite(siteDir, outDir) {
     // Icon + label, per Material 3: an active indicator and a filled active icon,
     // vertical items in compact windows. The icon is DECORATIVE (aria-hidden by
     // svg()), so the label is the accessible name - never an icon-only control.
+    // aria-label is REQUIRED, not decoration. The icon is aria-hidden, so the text
+    // label was the accessible name. The owner wants the text hidden on mobile -
+    // without aria-label that produces six UNNAMED links for a screen reader.
     const link = (href, label, key, icon, sec) => '<a href="' + B + href + '"'
+      + ' aria-label="' + esc(label) + '"'
       + (o.active === key ? ' aria-current="page"' : '')
       + (sec && o.active !== key ? ' class="nav-sec"' : '') + '>'
       + '<span class="nav-i" aria-hidden="true">' + svg(icon, 18) + '</span>'

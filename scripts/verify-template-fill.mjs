@@ -73,7 +73,12 @@ try {
     t(tpl + ': viewport-fit=cover for safe areas', h.includes('viewport-fit=cover'));
     t(tpl + ': touch targets meet 44px', css.includes('min-height:56px') && css.includes('min-width:44px'));
     t(tpl + ': the bar respects the home indicator', css.includes('env(safe-area-inset-bottom'));
-    t(tpl + ': content is not hidden behind the bar', /body\{padding-bottom:calc\(64px/.test(css));
+    // PROPERTY, not a literal pixel count. Asserting calc(64px broke the moment the
+    // bar grew to 70px for icon-only. The property is: body reserves at least the
+    // bar height, plus the safe area. Fifth instance of this brittleness class.
+    const pad = /body\{padding-bottom:calc\((\d+)px\s*\+\s*env\(safe-area-inset-bottom/.exec(css);
+    t(tpl + ': content is not hidden behind the bar', !!pad && Number(pad[1]) >= 56);
+    t(tpl + ': the reserved space covers the icon-only bar', !!pad && Number(pad[1]) >= 70);
     t(tpl + ': the bar is a bottom grid on compact screens', css.includes('grid-auto-flow:column'));
     t(tpl + ': the secondary item leaves the mobile bar', css.includes('.nav-sec{display:none}'));
     // ONE declaration per property. I removed this drift from .prose h2 and then
@@ -92,6 +97,17 @@ try {
     const awNav = (aw.match(/<div class="nav-links">([\s\S]*?)<\/div>/) || [])[1] || '';
     const cur = (awNav.match(/<a[^>]*aria-current="page"[^>]*>/) || [''])[0];
     t(tpl + ': the current secondary tab is NOT hidden', cur.length > 0 && !cur.includes('nav-sec'));
+    // ICON-ONLY MOBILE is only safe because every anchor is NAMED. Hiding the text
+    // without aria-label gives a screen reader six unnamed links. And a hard height
+    // clips the bar under text-only zoom - min-height lets it grow.
+    t(tpl + ': every nav anchor has an accessible name', links.length > 0 && links.every(m => /aria-label="[^"]+"/.test(m[2])));
+    t(tpl + ': the mobile bar is icon-only', css.includes('.nav-links a .nav-l{display:none}'));
+    t(tpl + ': the icon is enlarged for a finger', css.includes('.nav-links a .nav-i svg{width:22px;height:22px}'));
+    t(tpl + ': the top bar can grow, not clip', css.includes('.nav-in{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:62px;flex-wrap:wrap'));
+    t(tpl + ': no hard nav height survives', !/\.nav-in\{[^}]*[^-]height:62px/.test(css) && !css.includes('.nav-in{height:56px}'));
+    // ZOOM. A hard height clips; a flex item's min-content floor overflows. Both
+    // were reported by the owner as "part of the layout goes hidden at high zoom".
+    t(tpl + ': the brand can shrink below min-content', /\.brand\{[^}]*min-width:0/.test(css));
   }
 } catch (e) { fail('render threw: ' + e.message); }
 finally { try { rmSync(box, { recursive: true, force: true }); } catch {} }

@@ -848,6 +848,7 @@ function vSettings(){
       +'<div class="row wrap"><button class="btn" data-act="mdload">Load media</button></div>'
       +'<div class="hr"></div><div class="grid g2"><div class="field"><label>Image file (max 10 MB)</label><input class="inp" type="file" id="md-file" accept=".png,.jpg,.jpeg,.webp,.gif,.avif"></div>'
       +'<div class="field"><label>Alt text</label><input class="inp" id="md-alt" placeholder="Describe the image"></div>'
+      +'<p class="note"><b>Ratio guide.</b> Post image 16:10 (1600x1000). Avatar 1:1 (512x512). Cover / background 16:9 (1920x1080), centre-cropped - keep the subject in the middle third. GIF and animated WebP animate as-is; keep them under 1 MB. SVG is refused: it can carry script. Every image is re-pushed on each Publish, so a large file costs upload time every release.</p>'
       +'<div class="hr"></div><div class="row wrap"><div class="field" style="flex:1"><label>Or fetch an image by https link</label>'
       +'<input class="inp" id="md-url" placeholder="https://example.com/photo.jpg"></div>'
       +'<button class="btn" data-act="mdfetch">Fetch link</button></div>'
