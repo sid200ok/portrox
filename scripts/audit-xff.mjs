@@ -24,6 +24,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { loadConfig, accessToken } from '../packages/cli/config-store.mjs';
 import * as M from '../packages/cli/supabase-mgmt.mjs';
+import { rfetch } from './lib/rpc-retry.mjs';
 
 const ID = 'sid200ok.github.io';
 const CASES = ['203.0.113.7', '198.51.100.9', '203.0.113.7, 198.51.100.9'];
@@ -60,7 +61,7 @@ const results = [];
 try {
   for (const forged of CASES) {
     const firstHop = forged.split(',')[0].trim();
-    const r = await fetch(url + '/rest/v1/rpc/portrox_submit', {
+    const r = await rfetch(url + '/rest/v1/rpc/portrox_submit', {
       method: 'POST',
       headers: { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json', 'X-Forwarded-For': forged },
       body: JSON.stringify({ p_site: ID, p_kind: 'contact', p_full_name: 'Probe', p_email: 'probe@example.invalid', p_message: 'xff trust probe', p_slot: null, p_honeypot: null })

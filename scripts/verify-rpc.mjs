@@ -1,4 +1,5 @@
 import { readFileSync, existsSync } from 'node:fs';
+import { rfetch } from './lib/rpc-retry.mjs';
 const ID = 'sid200ok.github.io';
 const POSITIVE = process.argv.includes('--positive');
 
@@ -28,7 +29,7 @@ if (!url || !key) {
 
 const H = { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' };
 const rpc = async (fn, body) => {
-  const r = await fetch(url + '/rest/v1/rpc/' + fn, { method: 'POST', headers: H, body: JSON.stringify(body) });
+  const r = await rfetch(url + '/rest/v1/rpc/' + fn, { method: 'POST', headers: H, body: JSON.stringify(body) });
   let j = null; try { j = await r.json(); } catch {}
   return { status: r.status, j };
 };
@@ -36,7 +37,7 @@ let bad = 0;
 const ok = m => console.log('OK   ' + m);
 const fail = m => { bad++; console.log('FAIL ' + m); };
 
-const pubRes = await fetch(url + '/rest/v1/sites?id=eq.' + encodeURIComponent(ID) + '&select=id,is_published', { headers: H });
+const pubRes = await rfetch(url + '/rest/v1/sites?id=eq.' + encodeURIComponent(ID) + '&select=id,is_published', { headers: H });
 let rows = []; try { rows = await pubRes.json(); } catch {}
 const published = Array.isArray(rows) && rows.length > 0 && rows[0].is_published === true;
 console.log('site published in DB: ' + published);
@@ -55,16 +56,16 @@ if (published) {
   (probe.j && probe.j.error === 'unknown_site') ? ok('unpublished site refused (expected pre-publish)') : fail('unexpected: ' + JSON.stringify(probe));
 }
 
-const direct = await fetch(url + '/rest/v1/submissions', { method: 'POST', headers: { ...H, Prefer: 'return=minimal' }, body: JSON.stringify({ site_id: ID, kind: 'contact', full_name: 'Bypass', email: 'bypass@example.invalid', message: 'direct insert attempt' }) });
+const direct = await rfetch(url + '/rest/v1/submissions', { method: 'POST', headers: { ...H, Prefer: 'return=minimal' }, body: JSON.stringify({ site_id: ID, kind: 'contact', full_name: 'Bypass', email: 'bypass@example.invalid', message: 'direct insert attempt' }) });
 (direct.status === 401 || direct.status === 403) ? ok('direct INSERT denied (' + direct.status + ')') : fail('direct INSERT allowed: ' + direct.status);
 
-const sel = await fetch(url + '/rest/v1/submissions?select=id&limit=1', { headers: H });
+const sel = await rfetch(url + '/rest/v1/submissions?select=id&limit=1', { headers: H });
 (sel.status === 401 || sel.status === 403) ? ok('anon SELECT denied (' + sel.status + ')') : fail('anon SELECT allowed: ' + sel.status);
 
-const sp = await fetch(url + '/rest/v1/system_pages?select=slug,is_locked', { headers: H });
+const sp = await rfetch(url + '/rest/v1/system_pages?select=slug,is_locked', { headers: H });
 sp.status === 200 ? ok('system_pages readable: ' + (await sp.text()).slice(0, 120)) : fail('system_pages read ' + sp.status);
 
-const spw = await fetch(url + '/rest/v1/system_pages?slug=eq.about-website', { method: 'PATCH', headers: { ...H, Prefer: 'return=minimal' }, body: JSON.stringify({ title: 'hacked' }) });
+const spw = await rfetch(url + '/rest/v1/system_pages?slug=eq.about-website', { method: 'PATCH', headers: { ...H, Prefer: 'return=minimal' }, body: JSON.stringify({ title: 'hacked' }) });
 (spw.status === 401 || spw.status === 403 || spw.status === 404) ? ok('system_pages write denied (' + spw.status + ')') : fail('system_pages WRITABLE: ' + spw.status);
 
 const past = await rpc('portrox_book', { p_site: ID, p_full_name: 'Probe', p_email: 'probe@example.invalid', p_message: 'past slot probe', p_starts_at: '2000-01-01T00:00:00Z', p_minutes: 30 });

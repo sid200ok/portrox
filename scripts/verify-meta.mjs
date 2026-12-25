@@ -23,6 +23,7 @@
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
+import { rfetch } from './lib/rpc-retry.mjs';
 
 const ID = 'sid200ok.github.io';
 const DIR = join('dist', ID);
@@ -138,7 +139,7 @@ if (LIVE_MODE) {
     const want = readFileSync(abs);
     let res = null;
     try {
-      res = await fetch(url, { redirect: 'follow' });
+      res = await rfetch(url, { redirect: 'follow' });
     } catch (e) {
       fail('NETWORK: fetch threw for ' + url + ' (' + e.message + ') - this is NOT evidence of a missing file');
       continue;

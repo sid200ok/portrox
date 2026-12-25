@@ -22,6 +22,7 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { loadConfig, accessToken } from '../packages/cli/config-store.mjs';
 import * as M from '../packages/cli/supabase-mgmt.mjs';
+import { rfetch } from './lib/rpc-retry.mjs';
 
 const ID = 'sid200ok.github.io';
 const c = loadConfig();
@@ -67,7 +68,7 @@ if (!url || !key) {
 if (!url || !key) { console.log('FAIL precondition: site not wired'); process.exit(1); }
 
 const submit = async (email, xff) => {
-  const r = await fetch(url + '/rest/v1/rpc/portrox_submit', {
+  const r = await rfetch(url + '/rest/v1/rpc/portrox_submit', {
     method: 'POST',
     headers: { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json', 'X-Forwarded-For': xff },
     body: JSON.stringify({ p_site: ID, p_kind: 'contact', p_full_name: 'Probe', p_email: email, p_message: 'intake ceiling probe', p_slot: null, p_honeypot: null })

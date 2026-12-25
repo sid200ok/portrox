@@ -12,6 +12,7 @@ import { join } from 'node:path';
 import * as F from '../packages/core/fetch-image.mjs';
 import * as MD from '../packages/cli/media-store.mjs';
 import { REPO } from '../packages/core/paths.mjs';
+import { rfetch } from './lib/rpc-retry.mjs';
 
 let bad = 0;
 const ok = m => console.log('OK   ' + m);
@@ -81,7 +82,7 @@ console.log('\n-- the feature is REACHABLE, not just built --');
   t('the action calls the route', ui.includes("api('/api/media/fetch'"));
   // LIVE: the route must be session-gated, not merely present in source.
   const st = JSON.parse(readFileSync(join(REPO, '.portrox', 'state.json'), 'utf8'));
-  const r = await fetch('http://127.0.0.1:' + st.port + '/api/media/fetch', {
+  const r = await rfetch('http://127.0.0.1:' + st.port + '/api/media/fetch', {
     method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}'
   });
   t('POST without a session is refused (' + r.status + ')', r.status === 401 || r.status === 403);

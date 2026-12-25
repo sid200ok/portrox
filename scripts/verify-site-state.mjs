@@ -19,6 +19,7 @@ import { loadConfig, accessToken } from '../packages/cli/config-store.mjs';
 import * as M from '../packages/cli/supabase-mgmt.mjs';
 import * as SS from '../packages/cli/site-state.mjs';
 import * as AV from '../packages/core/availability.mjs';
+import { rfetch } from './lib/rpc-retry.mjs';
 
 const ID = 'sid200ok.github.io';
 const c = loadConfig();
@@ -50,7 +51,7 @@ if (!url || !key) {
 if (!url || !key) { console.log('FAIL precondition: site not wired'); process.exit(1); }
 const H = { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' };
 const rpc = async (fn, body) => {
-  const r = await fetch(url + '/rest/v1/rpc/' + fn, { method: 'POST', headers: H, body: JSON.stringify(body) });
+  const r = await rfetch(url + '/rest/v1/rpc/' + fn, { method: 'POST', headers: H, body: JSON.stringify(body) });
   let j = null; try { j = await r.json(); } catch {}
   return j || {};
 };

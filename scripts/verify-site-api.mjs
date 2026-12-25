@@ -29,6 +29,7 @@ import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { pxHome } from '../packages/core/paths.mjs';
+import { rfetch } from './lib/rpc-retry.mjs';
 
 let bad = 0;
 const ok = m => console.log('OK   ' + m);
@@ -43,7 +44,7 @@ const ROUTES = ['/api/site/state', '/api/site/pause', '/api/site/resume'];
 const post = async (url, token) => {
   const h = { 'Content-Type': 'application/json' };
   if (token) h['x-portrox-token'] = token;
-  const r = await fetch(url, { method: 'POST', headers: h, body: '{}' });
+  const r = await rfetch(url, { method: 'POST', headers: h, body: '{}' });
   return r.status;
 };
 

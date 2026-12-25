@@ -5,6 +5,7 @@
  */
 import { loadConfig, publicSupabaseFor } from '../packages/cli/config-store.mjs';
 import * as IB from '../packages/cli/inbox-store.mjs';
+import { rfetch } from './lib/rpc-retry.mjs';
 
 const site = process.argv[2] || 'sid200ok.github.io';
 const c = loadConfig();
@@ -21,7 +22,7 @@ const mustThrow = async (fn, re, label) => {
 
 let id = null;
 try {
-  const r = await fetch(pub.url + '/rest/v1/rpc/portrox_submit', {
+  const r = await rfetch(pub.url + '/rest/v1/rpc/portrox_submit', {
     method: 'POST',
     headers: { apikey: pub.publishable_key, Authorization: 'Bearer ' + pub.publishable_key, 'Content-Type': 'application/json' },
     body: JSON.stringify({ p_site: site, p_kind: 'contact', p_full_name: 'Probe', p_email: 'probe@example.invalid', p_message: 'inbox round-trip probe' })

@@ -20,6 +20,7 @@
  */
 import { loadConfig, accessToken } from '../packages/cli/config-store.mjs';
 import * as M from '../packages/cli/supabase-mgmt.mjs';
+import { rfetch } from './lib/rpc-retry.mjs';
 
 const c = loadConfig();
 const ref = c.supabase.default_project_ref;
@@ -33,7 +34,7 @@ const note = m => console.log('NOTE ' + m);
 const rows = r => Array.isArray(r) ? r : [];
 
 async function authConfig(method, body) {
-  const r = await fetch('https://api.supabase.com/v1/projects/' + encodeURIComponent(ref) + '/config/auth', {
+  const r = await rfetch('https://api.supabase.com/v1/projects/' + encodeURIComponent(ref) + '/config/auth', {
     method: method || 'GET',
     headers: { Authorization: 'Bearer ' + T(), Accept: 'application/json', ...(body ? { 'Content-Type': 'application/json' } : {}) },
     body: body ? JSON.stringify(body) : undefined

@@ -25,6 +25,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { loadConfig, accessToken } from '../packages/cli/config-store.mjs';
 import * as M from '../packages/cli/supabase-mgmt.mjs';
 import * as AV from '../packages/core/availability.mjs';
+import { rfetch } from './lib/rpc-retry.mjs';
 
 const ID = 'sid200ok.github.io';
 const UNKNOWN = 'no-such-site.invalid';
@@ -65,7 +66,7 @@ const remember = j => {
   if (j && (j.appointment_id || j.submission_id)) created.push({ a: j.appointment_id, s: j.submission_id });
 };
 const book = async (startsAt, minutes, site) => {
-  const r = await fetch(url + '/rest/v1/rpc/portrox_book', {
+  const r = await rfetch(url + '/rest/v1/rpc/portrox_book', {
     method: 'POST', headers: H,
     body: JSON.stringify({
       p_site: site || ID, p_full_name: 'Probe', p_email: 'probe@example.invalid',

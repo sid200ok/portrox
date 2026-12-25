@@ -16,6 +16,7 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import * as T from '../packages/core/templates.mjs';
 import { has } from './lib/css-rule.mjs';
+import { rfetch } from './lib/rpc-retry.mjs';
 
 let bad = 0;
 const ok = m => console.log('OK   ' + m);
@@ -219,9 +220,9 @@ rnd.includes('t.length > 60 && i > 0') ? ok('the renderer splits atoms from cate
   // The same correction was made for pause/resume; a new route needs it too.
   const st = JSON.parse(readFileSync('.portrox/state.json', 'utf8'));
   const base = 'http://127.0.0.1:' + st.port;
-  const d = await fetch(base + '/api/templates/delete', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+  const d = await rfetch(base + '/api/templates/delete', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
   t3('delete without CSRF is refused (' + d.status + ')', d.status === 403);
-  const r = await fetch(base + '/api/templates/read?id=midnight');
+  const r = await rfetch(base + '/api/templates/read?id=midnight');
   t3('read without a session is refused (' + r.status + ')', r.status === 401);
 }
 

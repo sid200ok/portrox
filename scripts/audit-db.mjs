@@ -20,6 +20,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadConfig, accessToken, publicSupabaseFor } from '../packages/cli/config-store.mjs';
 import * as M from '../packages/cli/supabase-mgmt.mjs';
+import { rfetch } from './lib/rpc-retry.mjs';
 const PX_AV = await import('../packages/core/availability.mjs');
 const PX_RULES = PX_AV.loadRules('sid200ok.github.io');
 
@@ -87,7 +88,7 @@ for (let attempt = 1; attempt <= 3 && booked === false; attempt++) {
   const hour = 8 + Math.floor(Math.random() * 8);
   const start = new Date(PX_AV.snapSlot(Date.now() + days * 86400000, PX_RULES));
   try {
-    const r = await fetch(pub.url + '/rest/v1/rpc/portrox_book', {
+    const r = await rfetch(pub.url + '/rest/v1/rpc/portrox_book', {
       method: 'POST',
       headers: { apikey: pub.publishable_key, Authorization: 'Bearer ' + pub.publishable_key, 'Content-Type': 'application/json' },
       body: JSON.stringify({
