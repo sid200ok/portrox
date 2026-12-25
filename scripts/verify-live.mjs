@@ -86,7 +86,7 @@ for (const [label, re] of [['theme block', /portrox-theme/], ['contact form', /i
 }
 /home\.text|cdn\.tailwindcss\.com/.test(home.body) ? fail('runtime CDN present') : ok('no runtime CDN');
 
-const pages = ['/about.html', '/services.html', '/book.html', '/about-website.html', '/404.html', '/sitemap.xml', '/robots.txt', '/assets/portrox.css'];
+const pages = ['/about.html', '/services.html', '/book.html', '/about-website.html', '/posts.html', '/404.html', '/sitemap.xml', '/robots.txt', '/assets/portrox.css'];
 const fetched = {};
 for (const p of pages) {
   const r = await get(p);
@@ -122,6 +122,28 @@ if (formsExpected) {
 } else {
   note('no project bound - form assets not expected');
   sc.status === 200 ? fail('site-config.js shipped with no project bound') : ok('no site-config.js (correct)');
+}
+
+
+// /posts is the URL the owner asked for. Pages resolves extensionless, but nothing
+// REQUESTED it - the page was only checked from the artifact. Uses THIS file's get()
+// so a transient blip retries, and base so an argv override is honoured.
+// The previous version asserted a literal `true` for the home page. An assertion
+// that cannot fail is a fake green line; the home body is already fetched, so MEASURE it.
+{
+  const feed = await get('/posts');
+  feed.status === 200 ? ok('LIVE /posts resolves 200') : fail('LIVE /posts -> HTTP ' + feed.status);
+  if (feed.status === 200) {
+    (feed.body.includes('class="tl-post"') || feed.body.includes('Nothing posted yet'))
+      ? ok('the live feed carries the timeline or its empty state')
+      : fail('the live feed has neither a timeline nor an empty state');
+    feed.body.includes('id="postwin"')
+      ? fail('the feed page should not carry the rotating window')
+      : ok('the feed page has no rotating window');
+  } else note('feed content not assessed (not 200)');
+  home.body.includes('class="tl-post"')
+    ? fail('the live HOME still carries the timeline')
+    : ok('the live home page has no timeline block');
 }
 
 console.log('\n' + (bad === 0 ? 'LIVE OK' : 'LIVE BAD=' + bad));
