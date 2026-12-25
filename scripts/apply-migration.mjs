@@ -40,8 +40,18 @@ async function state(label) {
 }
 
 let remote = [];
-try { remote = ((await M.listMigrations(T(), ref)) || []).map(x => String(x.version || '')); } catch {}
-const already = remote.includes(version);
+// Match by NAME as well as version. This apply path recorded media_post_kind under
+// a GENERATED timestamp (20261223191623) rather than the file's own 20261224010000,
+// so remote.includes(version) never matched and the idempotence guard was dead for
+// that file. The change is idempotent by design, but a guard that cannot fire is not
+// a guard. Detection is fixed here; the migration table is NOT rewritten by hand.
+let remoteNames = [];
+try {
+  const rows = (await M.listMigrations(T(), ref)) || [];
+  remote = rows.map(x => String(x.version || ''));
+  remoteNames = rows.map(x => String(x.name || ''));
+} catch {}
+const already = remote.includes(version) || remoteNames.includes(name.replace(/\.sql$/, ''));
 console.log('migration ' + name + ' | version ' + version + ' recorded: ' + already);
 const before = await state('BEFORE');
 if (already) {
