@@ -44,7 +44,7 @@ for (const site of readdirSync('dist')) {
 
   const want = (cfg.pages.base_path || '') === '' ? './' : cfg.pages.base_path + '/';
   home.includes('href="' + want + 'assets/portrox.css"') ? ok(site + ': css base ' + want) : fail(site + ': css base wrong');
-  for (const r of ['about.html','services.html','book.html','about-website.html','404.html','sitemap.xml','robots.txt','.nojekyll'])
+  for (const r of ['about.html','services.html','book.html','posts.html','about-website.html','404.html','sitemap.xml','robots.txt','.nojekyll'])
     existsSync(dir + '/' + r) ? ok(site + ': ' + r) : fail(site + ': ' + r + ' missing');
   (home.includes('cdn.tailwindcss.com') || home.includes('unpkg.com')) ? fail(site + ': runtime CDN') : ok(site + ': zero CDN');
   (home.match(/<style id="portrox-theme">/g) || []).length === 1 ? ok(site + ': theme block x1') : fail(site + ': theme block count');

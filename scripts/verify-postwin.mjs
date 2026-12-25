@@ -146,7 +146,8 @@ else {
     t('the default interval is 10', h2.includes('data-seconds="10"'));
     t('two slides render', (h2.match(/class="postslide/g) || []).length === 2);
     t('exactly one slide starts visible', (h2.match(/postslide is-on/g) || []).length === 1);
-    t('the timeline anchor exists', h2.includes('id="posts"') && h2.includes('href="#posts"'));
+    t('the button leads to posts.html', h2.includes('posts.html'));
+    t('the home page has no timeline block', !h2.includes('class="tl-post"'));
     t('still no iframe', !h2.includes('<iframe'));
     // AUTO-FIT was asked for and not delivered: a fixed 4/3 stage with absolute
     // slides could not grow, so a long caption squeezed the image or spilled.

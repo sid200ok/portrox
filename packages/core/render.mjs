@@ -115,6 +115,7 @@ export async function renderSite(siteDir, outDir) {
     if (nav.appointments !== false) tabs.push(link('book.html','Book Appointments','book'));
     if (nav.about !== false) tabs.push(link('about.html','About Me','about'));
     if (nav.client_auth === true) tabs.push(link('login.html','Login / Register','login'));
+    tabs.push(link('posts.html','Posts','posts'));
     tabs.push(link('about-website.html','About Website','about-website', true));
     return '<!doctype html>\n<html lang="en"><head>\n<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">\n'
       + '<title>' + esc(o.title) + '</title><meta name="description" content="' + esc(o.desc) + '">\n'
@@ -161,22 +162,27 @@ export async function renderSite(siteDir, outDir) {
   // declared after it would be in its temporal dead zone when index reads it.
   // Validated by the store on write; render escapes on output. No second path.
   const posts = (() => { try { const a = JSON.parse(txt(join(siteDir,'data/posts.json'),'[]')); return Array.isArray(a) ? a : []; } catch { return []; } })();
-  const postsSection = posts.length ? '<section id="posts"><div class="wrap"><h2>Posts</h2><div class="grid g3">' + posts.map(po => {
+  // A TIMLINE, not a grid. One column, newest first, each post a card with an
+  // author header, the words, then the media - the shape a reader expects from a
+  // feed. Lives on posts.html; the home page keeps only the rotating window.
+  const tlAvatar = profile.avatar ? B + 'assets/media/' + profile.avatar : '';
+  const timeline = posts.map(po => {
+    const head = '<header class="tl-head">'
+      + (tlAvatar ? '<img class="tl-av" src="' + esc(tlAvatar) + '" alt="' + esc(name) + '">' : '<span class="tl-av tl-av-i" aria-hidden="true"></span>')
+      + '<div class="tl-who"><b>' + esc(name) + '</b>'
+      + (po.posted_at ? '<time>' + esc(po.posted_at) + '</time>' : '') + '</div></header>';
+    const words = '<div class="tl-body"><h2 class="tl-title">' + esc(po.title) + '</h2>'
+      + (po.caption ? '<p>' + esc(po.caption) + '</p>' : '') + '</div>';
+    let media;
     if (po.kind === 'photo') {
-      return '<article class="card"><img src="' + esc(B + po.src) + '" alt="' + esc(po.alt || po.title) + '" style="width:100%;border-radius:8px">'
-        + '<h3 style="margin:12px 0 4px">' + esc(po.title) + '</h3>'
-        + (po.caption ? '<p style="color:var(--dim);font-size:14px;margin:0">' + esc(po.caption) + '</p>' : '')
-        + '</article>';
+      media = '<figure class="tl-media"><img src="' + esc(B + po.src) + '" alt="' + esc(po.alt || po.title) + '"></figure>';
+    } else {
+      const href = po.provider === 'vimeo' ? 'https://vimeo.com/' + po.videoId : 'https://www.youtube.com/watch?v=' + po.videoId;
+      media = '<div class="tl-media tl-video"><span class="pill acc">' + esc(po.provider) + '</span>'
+        + '<a class="btn btn-g" href="' + esc(href) + '" rel="noopener noreferrer" target="_blank">Watch</a></div>';
     }
-    // A WATCH CARD, not an iframe. An inline embed loads a third-party origin at
-    // page load and breaks the zero-CDN invariant. The href is DERIVED from the
-    // validated provider and id, never from a caller-supplied URL.
-    const href = po.provider === 'vimeo' ? 'https://vimeo.com/' + po.videoId : 'https://www.youtube.com/watch?v=' + po.videoId;
-    return '<article class="card"><span class="pill acc">' + esc(po.provider) + '</span>'
-      + '<h3 style="margin:10px 0 8px">' + esc(po.title) + '</h3>'
-      + (po.caption ? '<p style="color:var(--dim);font-size:14px;margin:0 0 10px">' + esc(po.caption) + '</p>' : '')
-      + '<a class="btn btn-g" href="' + esc(href) + '" rel="noopener noreferrer" target="_blank">Watch</a></article>';
-  }).join('') + '</div></div></section>' : '';
+    return '<article class="tl-post">' + head + words + media + '</article>';
+  }).join('');
 
   // The live window. Interval is user-settable via flags, clamped, default 10s.
   // Rotation is in a SHIPPED script, never an inline handler.
@@ -209,7 +215,7 @@ export async function renderSite(siteDir, outDir) {
       + '<span class="note" data-postlive aria-live="polite">1 / ' + posts.length + '</span>'
       + '<span class="postnav"><button class="btn sm" type="button" data-postprev aria-label="Previous post">Prev</button>'
       + '<button class="btn sm" type="button" data-postnext aria-label="Next post">Next</button></span></div>'
-      + '<div class="postbar"><a class="btn btn-g" href="#posts">See all posts / timeline</a></div>'
+      + '<div class="postbar"><a class="btn btn-g" href="' + B + 'posts.html">See all posts / timeline</a></div>'
       + '</aside>'
     : '';
 
@@ -222,7 +228,6 @@ export async function renderSite(siteDir, outDir) {
       + '<a class="btn btn-g" href="' + B + 'about.html">About me</a></div></div>'
       + postWin
       + '</div></section>'
-      + postsSection
       + (proj.length ? '<section class="alt"><div class="wrap"><h2>Selected work</h2><div class="grid g3">'
         + proj.slice(0,6).map(p => '<article class="card"><h3>' + esc(p.title) + '</h3><p>' + esc(p.summary) + '</p>'
           + '<div class="tags">' + (p.stack||[]).map(t => '<span class="tag">' + esc(t) + '</span>').join('') + '</div>'
@@ -311,6 +316,21 @@ export async function renderSite(siteDir, outDir) {
     pages['login.html'] = layout({ title:'Client login — ' + name, desc:'Client portal', active:'login',
       body:'<section><div class="wrap" style="max-width:460px"><h2>Client portal</h2><div class="card"><p class="note">Client authentication is enabled for this site. Supabase Auth wiring lands in Phase 3, scoped to <code>site_id</code>.</p></div></div></section>' });
   }
+
+  // DERIVED, not padded. 41 chars is not a search snippet. The count comes from
+  // the data so the snippet changes as posts are published, and clipDesc caps it.
+  const postsDesc = () => {
+    const base = 'Updates and timeline from ' + name + ' - notes, photos and video links, newest first.';
+    const n = posts.length;
+    return clipDesc(n
+      ? base + ' ' + n + (n === 1 ? ' post' : ' posts') + ' published so far.'
+      : base + ' New posts appear here as they are published.');
+  };
+  pages['posts.html'] = layout({ title:'Posts — ' + name, desc:postsDesc(), active:'posts',
+    body:'<section><div class="wrap tl-wrap"><h1>Posts</h1>'
+      + '<p class="lede">Everything posted, newest first.</p>'
+      + (posts.length ? '<div class="timeline">' + timeline + '</div>' : '<p class="note">Nothing posted yet.</p>')
+      + '</div></section>' });
 
   pages['about-website.html'] = layout({ title:'About this website — Portrox', desc:'Portrox: self-hostable portfolio engine by Siddhant Kumar.', active:'about-website',
     body:'<section><div class="wrap"><span class="lock">' + svg('lock',13) + ' System page · not editable</span>'

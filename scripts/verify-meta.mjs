@@ -38,7 +38,7 @@ const cfg = JSON.parse(readFileSync(join('sites', ID, 'site.json'), 'utf8'));
 const LIVE = String(cfg.live_url || '').replace(/\/+$/, '');
 const nav = cfg.nav || {};
 
-const expected = ['index.html', 'about-website.html', '404.html'];
+const expected = ['index.html', 'posts.html', 'about-website.html', '404.html'];
 if (nav.services !== false) expected.push('services.html');
 if (nav.appointments !== false) expected.push('book.html');
 if (nav.about !== false) expected.push('about.html');

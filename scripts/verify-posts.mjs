@@ -130,12 +130,25 @@ console.log('\n-- a post RENDERS, and no third-party origin loads at page load -
       await renderSite(join(box, 'sites', id), out);
       const html = FS.readFileSync(join(out, 'index.html'), 'utf8');
       const about = FS.readFileSync(join(out, 'about.html'), 'utf8');
-      t('the Posts section renders on HOME', html.includes('>Posts<'));
+      const feed = FS.readFileSync(join(out, 'posts.html'), 'utf8');
+      // '>Posts<' now matches the NAV LABEL on every page. Asserting the word
+      // proved nothing. The timeline is marked by .tl-post; the window by postwin.
+      t('HOME keeps the rotating window', html.includes('id="postwin"'));
+      t('HOME no longer carries the timeline', !html.includes('class="tl-post"'));
+      t('the timeline lives on posts.html', feed.includes('class="tl-post"'));
+      t('posts.html has one h1', (feed.match(/<h1[ >]/g) || []).length === 1);
+      // Length is gated in verify-meta. DERIVATION is gated here: a description
+      // padded to hit 50 chars would pass that and still be invented.
+      const d = (feed.match(/<meta name="description" content="([^"]*)"/) || [])[1] || '';
+      t('the feed description names the owner', d.length > 0 && feed.includes('tl-who') && d.includes('Updates and timeline from'));
+      t('the feed description states the post count', /\d+ posts? published so far|New posts appear here/.test(d));
       // POSITION, not just presence. The owner wants posts below the intro, not
       // buried under the contact form at the very bottom.
-      const iPosts = html.indexOf('>Posts<'), iContact = html.indexOf('data-status');
-      t('posts sit ABOVE the contact form, below the intro', iPosts > 0 && iContact > 0 && iPosts < iContact);
-      t('the Posts section is NOT on About', !about.includes('>Posts<'));
+      t('the button leads to the feed PAGE, not an anchor', html.includes('href="./posts.html"') || html.includes('href="posts.html"'));
+      t('the old #posts anchor is gone', !html.includes('href="#posts"'));
+      t('About carries no timeline', !about.includes('class="tl-post"'));
+      t('the feed shows the author and the words', feed.includes('tl-who') && feed.includes('Render probe'));
+      t('the feed is one column, not a grid', !feed.includes('grid g3'));
       t('the watch link is derived from the validated id', html.includes('https://www.youtube.com/watch?v=dQw4w9WgXcQ'));
       t('no iframe: zero CDN holds at page load', !/<iframe/i.test(html));
       t('no embed origin at page load', !/youtube-nocookie|player\.vimeo/.test(html));
