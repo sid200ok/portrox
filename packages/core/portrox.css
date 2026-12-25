@@ -175,3 +175,46 @@ footer{border-top:1px solid var(--line);padding:30px 0;color:var(--dim);font-siz
 .tl-media img{display:block;width:100%;max-width:100%;border-radius:0 0 14px 14px}
 .tl-video{display:flex;align-items:center;gap:10px;padding:14px 16px;border-top:1px solid var(--line);margin:12px 0 -16px}
 @media (max-width:640px){.tl-wrap{max-width:100%}.tl-post{padding:14px}.tl-media{margin:12px -14px -14px}}
+
+/* PRODUCTION NAV. Grounded in the published guidance, not invented:
+   - bottom tab bar beats a hamburger for a small destination set (fewer taps)
+   - Material 3: icon + label, active indicator, vertical items when compact
+   - Apple HIG 44pt / Android 48dp minimum touch target; 56px here
+   - sticky header must not jump; skip link already precedes it
+   Tokens only, so forest, midnight, paper and slate all style it identically. */
+.nav-links a{display:inline-flex;align-items:center;gap:7px}
+.nav-i{display:inline-flex;flex:0 0 auto}
+.nav-i svg{display:block}
+.nav-l{white-space:nowrap}
+.nav-links a[aria-current=page] .nav-i{color:var(--acc)}
+.nav-links a[aria-current=page]{position:relative}
+.nav-links a[aria-current=page]::after{content:"";position:absolute;left:11px;right:11px;bottom:2px;height:2px;border-radius:2px;background:var(--acc)}
+
+@media (max-width:760px){
+  /* The bar is FIXED at the bottom, so reserve space or it covers the footer. */
+  body{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
+  .nav-in{height:56px}
+  .nav-links{
+    position:fixed;left:0;right:0;bottom:0;z-index:60;
+    display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:0;
+    background:color-mix(in srgb, var(--bg) 94%, transparent);
+    backdrop-filter:blur(14px);border-top:1px solid var(--line);
+    padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));
+  }
+  .nav-links a{
+    flex-direction:column;gap:3px;justify-content:center;
+    min-height:56px;min-width:44px;padding:6px 2px;border-radius:12px;
+    font-size:10.5px;font-weight:700;letter-spacing:.01em;text-align:center;
+  }
+  .nav-links a .nav-l{white-space:normal;line-height:1.15;max-width:100%;overflow-wrap:anywhere}
+  .nav-links a[aria-current=page]{background:color-mix(in srgb, var(--acc) 12%, transparent);color:var(--acc)}
+  .nav-links a[aria-current=page]::after{display:none}
+  .nav-links a.cta{background:none;border:0}
+  /* SECONDARY: hidden from the bar, still in the footer on every page. */
+  .nav-sec{display:none}
+  footer{padding-bottom:22px}
+}
+@media (min-width:761px){
+  .nav-links a{padding:8px 12px;border-radius:10px;font-size:13.5px}
+}
+@media (prefers-reduced-motion:reduce){.nav-links a{transition:none}}

@@ -38,6 +38,11 @@ const ICON = {
   mail:'<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>',
   ext:'<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14 21 3"/>',
   lock:'<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  home:'<path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>',
+  grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  user:'<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+  feed:'<path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h10"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
   cal:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
 };
 const svg = (n, sz) => '<svg width="' + (sz||18) + '" height="' + (sz||18) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICON[n]||'') + '</svg>';
@@ -109,15 +114,25 @@ export async function renderSite(siteDir, outDir) {
   };
 
   const layout = (o) => {
-    const link = (href, label, key, cta) => '<a href="' + B + href + '"' + (o.active === key ? ' aria-current="page"' : '') + (cta ? ' class="cta"' : '') + '>' + label + '</a>';
-    const tabs = [link('index.html','Home','home')];
-    if (nav.services !== false) tabs.push(link('services.html','Services','services'));
-    if (nav.appointments !== false) tabs.push(link('book.html','Book Appointments','book'));
-    if (nav.about !== false) tabs.push(link('about.html','About Me','about'));
-    if (nav.client_auth === true) tabs.push(link('login.html','Login / Register','login'));
-    tabs.push(link('posts.html','Posts','posts'));
-    tabs.push(link('about-website.html','About Website','about-website', true));
-    return '<!doctype html>\n<html lang="en"><head>\n<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">\n'
+    // Icon + label, per Material 3: an active indicator and a filled active icon,
+    // vertical items in compact windows. The icon is DECORATIVE (aria-hidden by
+    // svg()), so the label is the accessible name - never an icon-only control.
+    const link = (href, label, key, icon, sec) => '<a href="' + B + href + '"'
+      + (o.active === key ? ' aria-current="page"' : '')
+      + (sec ? ' class="nav-sec"' : '') + '>'
+      + '<span class="nav-i" aria-hidden="true">' + svg(icon, 18) + '</span>'
+      + '<span class="nav-l">' + label + '</span></a>';
+    const tabs = [link('index.html','Home','home','home')];
+    if (nav.services !== false) tabs.push(link('services.html','Services','services','grid'));
+    if (nav.appointments !== false) tabs.push(link('book.html','Book','book','cal'));
+    if (nav.about !== false) tabs.push(link('about.html','About Me','about','user'));
+    if (nav.client_auth === true) tabs.push(link('login.html','Login','login','lock'));
+    tabs.push(link('posts.html','Posts','posts','feed'));
+    // SIX destinations; M3 prefers 3-5 in a bottom bar. About Website is SECONDARY:
+    // it stays in the desktop bar, is hidden from the mobile bar, and is linked from
+    // the footer on EVERY page - so it is never unreachable.
+    tabs.push(link('about-website.html','About Website','about-website','info', true));
+    return '<!doctype html>\n<html lang="en"><head>\n<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n'
       + '<title>' + esc(o.title) + '</title><meta name="description" content="' + esc(o.desc) + '">\n'
       + '<meta property="og:type" content="website"><meta property="og:title" content="' + esc(o.title) + '">\n'
       + '<meta property="og:description" content="' + esc(o.desc) + '">\n'

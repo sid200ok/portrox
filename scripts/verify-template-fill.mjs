@@ -59,6 +59,23 @@ try {
     t(tpl + ': the caption is in the artifact', h.includes('#OpenSource'));
     t(tpl + ': about prose is present', ab.includes('Professional overview'));
     t(tpl + ': links the shared stylesheet', h.includes('assets/portrox.css'));
+    // PRODUCTION NAV, per template. Guidance: bottom bar over hamburger for a small
+    // destination set; M3 icon+label with an active indicator; 44pt/48dp targets.
+    const nav = (h.match(/<div class="nav-links">([\s\S]*?)<\/div>/) || [])[1] || '';
+    const links = [...nav.matchAll(/<a href="([^"]+)"([^>]*)>([\s\S]*?)<\/a>/g)];
+    t(tpl + ': every nav item has an icon', links.length > 0 && links.every(m => m[3].includes('<svg')));
+    t(tpl + ': every nav item has a text label', links.every(m => m[3].includes('nav-l')));
+    t(tpl + ': icons are decorative, labels are the name', (nav.match(/aria-hidden="true"/g) || []).length >= (nav.match(/<svg/g) || []).length);
+    t(tpl + ': the current page is marked', nav.includes('aria-current="page"'));
+    t(tpl + ': About Website is secondary', nav.includes('nav-sec'));
+    t(tpl + ': About Website is still reachable via the footer', h.includes('about-website.html') && h.includes('<footer>'));
+    t(tpl + ': no external icon origin', !/fontawesome|iconify|cdn|fonts\.googleapis/i.test(nav));
+    t(tpl + ': viewport-fit=cover for safe areas', h.includes('viewport-fit=cover'));
+    t(tpl + ': touch targets meet 44px', css.includes('min-height:56px') && css.includes('min-width:44px'));
+    t(tpl + ': the bar respects the home indicator', css.includes('env(safe-area-inset-bottom'));
+    t(tpl + ': content is not hidden behind the bar', /body\{padding-bottom:calc\(64px/.test(css));
+    t(tpl + ': the bar is a bottom grid on compact screens', css.includes('grid-auto-flow:column'));
+    t(tpl + ': the secondary item leaves the mobile bar', css.includes('.nav-sec{display:none}'));
   }
 } catch (e) { fail('render threw: ' + e.message); }
 finally { try { rmSync(box, { recursive: true, force: true }); } catch {} }

@@ -72,7 +72,15 @@ const submit = async (email, xff) => {
     headers: { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json', 'X-Forwarded-For': xff },
     body: JSON.stringify({ p_site: ID, p_kind: 'contact', p_full_name: 'Probe', p_email: email, p_message: 'intake ceiling probe', p_slot: null, p_honeypot: null })
   });
-  let j = null; try { j = await r.json(); } catch {}
+  // {} IS NOT A VERDICT. A non-JSON body (edge 502/504, throttle page) parsed to
+  // nothing and the probe reported "the ceiling escaped" - a FALSE security alarm
+  // on a transport blip. Capture the status and mark it, so no-answer is never
+  // mistaken for an answer. Same class as the SSRF timeout, inverted.
+  let j = null;
+  try { j = await r.json(); } catch {}
+  if (!j || (j.error === undefined && j.ok === undefined)) {
+    return { __transport: true, status: r.status, error: '__transport' };
+  }
   return j || {};
 };
 const count = async () => Number((await q('select count(*)::int as n from public.submissions', true))[0].n);
@@ -108,13 +116,26 @@ try {
 
   await sweep();
 
+// Retry a NO-VERDICT response before believing it. verify-live learned this the
+// hard way: WSL drops connections transiently. Three tries with backoff; if it is
+// still transport, say TRANSPORT - never "the ceiling escaped".
+async function submitV(email, xff) {
+  for (let i = 1; i <= 3; i++) {
+    const j = await submit(email, xff);
+    if (!j.__transport) return j;
+    if (i < 3) { note('intake RPC gave no verdict (HTTP ' + j.status + ') - retry ' + i + '/3'); await new Promise(r => setTimeout(r, 1500 * i)); }
+    else fail('TRANSPORT: intake RPC returned no verdict after 3 tries (HTTP ' + j.status + ') - NOT a product verdict on the ceiling');
+  }
+  return { error: '__transport' };
+}
+
   console.log('\n-- ceiling 1: five per email per hour --');
   await place("insert into public.submissions (site_id, kind, full_name, email, message) select "
     + lit(ID) + ", 'contact', 'Probe', 'probe@example.invalid', 'intake email cap probe' from generate_series(1,5)");
   ok('5 live rows placed for one email (admin, no intake)');
-  let j = await submit('probe@example.invalid', '203.0.113.7');
+  let j = await submitV('probe@example.invalid', '203.0.113.7');
   j.error === 'rate_limited' ? ok('sixth from that email refused (rate_limited)') : fail('expected rate_limited, got ' + JSON.stringify(j).slice(0, 140));
-  j = await submit('probe@example.invalid', '198.51.100.9');
+  j = await submitV('probe@example.invalid', '198.51.100.9');
   j.error === 'rate_limited' ? ok('a different forged IP does NOT reset the email ceiling') : fail('forged IP escaped the email ceiling: ' + JSON.stringify(j).slice(0, 140));
   await sweep();
 
@@ -123,7 +144,7 @@ try {
     + lit(ID) + ", 'contact', 'Probe', 'probe-h-' || g || '@example.invalid', 'intake site cap probe' from generate_series(1,40) g");
   ok('40 live rows placed with DISTINCT emails (admin, no intake)');
   for (const xff of ['203.0.113.7', '198.51.100.9', '203.0.113.7, 198.51.100.9']) {
-    j = await submit('probe-fresh-h@example.invalid', xff);
+    j = await submitV('probe-fresh-h@example.invalid', xff);
     j.error === 'site_busy'
       ? ok('rotated email + forged "' + xff + '" refused (site_busy)')
       : fail('hour ceiling escaped with "' + xff + '": ' + JSON.stringify(j).slice(0, 140));
@@ -134,7 +155,7 @@ try {
   await place("insert into public.submissions (site_id, kind, full_name, email, message, created_at) select "
     + lit(ID) + ", 'contact', 'Probe', 'probe-d-' || g || '@example.invalid', 'intake day cap probe', now() - interval '2 hours' from generate_series(1,200) g");
   ok('200 rows placed 2 hours ago: outside the hour window, inside the day window');
-  j = await submit('probe-fresh-d@example.invalid', '203.0.113.7');
+  j = await submitV('probe-fresh-d@example.invalid', '203.0.113.7');
   j.error === 'site_busy' ? ok('day ceiling refused (site_busy)') : fail('expected site_busy from the day ceiling, got ' + JSON.stringify(j).slice(0, 140));
   await sweep();
 } catch (e) {
