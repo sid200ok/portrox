@@ -70,6 +70,35 @@ try {
   const missing = local.filter(v => remote.includes(v) === false);
   ok('migrations recorded server-side: ' + remote.length + ' (local files: ' + local.length + ')');
   if (orphan.length) note('DRIFT: ' + orphan.length + ' remote version(s) have no local file: ' + orphan.join(', '));
+
+// The apply path was made name-aware; this report was NOT, so a known change kept
+// printing as drift forever - and that is where a genuine drift would hide. Classify
+// remote-only versions: matched to a local file by NAME is a stamp difference, not
+// an unknown change. Self-contained so it cannot depend on locals I have not read.
+{
+  const FS = await import('node:fs');
+  const C = await import('../packages/cli/config-store.mjs');
+  const M = await import('../packages/cli/supabase-mgmt.mjs');
+  const ref = C.loadConfig().supabase.default_project_ref;
+  const rows = (await M.listMigrations(C.accessToken(), ref)) || [];
+  const localVersions = new Set(), localNames = new Set();
+  for (const f of FS.readdirSync('supabase/migrations')) {
+    if (!f.endsWith('.sql')) continue;
+    localVersions.add(f.split('_')[0]); localNames.add(f.replace(/\.sql$/, ''));
+  }
+  const restamped = [], unknown = [];
+  for (const r of rows) {
+    const v = String(r.version || ''), n = String(r.name || '');
+    if (localVersions.has(v)) continue;
+    (localNames.has(n) ? restamped : unknown).push(v + (n ? ' (' + n + ')' : ''));
+  }
+  restamped.length
+    ? note('RE-STAMPED, not drift: ' + restamped.join(', ') + ' - the same change under a generated version')
+    : ok('no re-stamped migrations');
+  unknown.length
+    ? note('UNKNOWN remote change(s), no local file by version OR name: ' + unknown.join(', '))
+    : ok('every remote migration maps to a local file');
+}
   // The reverse direction was missing. A CREATE OR REPLACE that failed (42P13,
   // dropped parameter default) left a local file unapplied and the suite still
   // said SUPABASE OK. An unapplied migration is a FAILURE, not a note.
