@@ -76,8 +76,17 @@ try {
     // present again - luck, not a measurement. Parse the numbers and compare.
     const mh = /min-height:(\d+)px;min-width:(\d+)px;max-width:(\d+)px;flex:1 1 0/.exec(css);
     t(tpl + ': touch targets meet the 44px HIG minimum', !!mh && Number(mh[1]) >= 44 && Number(mh[2]) >= 44);
-    t(tpl + ': five cells fit a 320px phone', !!mh && (5 * Number(mh[2]) + 4 * 6 + 8) <= 320);
-    t(tpl + ': six cells still fit 320px with login on', !!mh && (6 * Number(mh[2]) + 5 * 6 + 8) <= 320);
+    // The gap is clamp(6px,3vw,26px), so at the width under test it is 3vw - NOT
+    // the clamp floor. Using 6 printed 302 where the truth is 320. Compute the gap
+    // at each width and test the narrowest common phone too.
+    const gapAt = w => Math.min(26, Math.max(6, w * 0.03));
+    const need = (n, w) => n * Number(mh[2]) + (n - 1) * gapAt(w) + 8;
+    t(tpl + ': five cells fit 320px (' + (mh ? need(5,320).toFixed(0) : '?') + 'px)', !!mh && need(5,320) <= 320);
+    t(tpl + ': five cells fit 280px (' + (mh ? need(5,280).toFixed(0) : '?') + 'px)', !!mh && need(5,280) <= 280);
+    t(tpl + ': six cells fit 320px (' + (mh ? need(6,320).toFixed(0) : '?') + 'px)', !!mh && need(6,320) <= 320);
+    // 44px x 6 + gaps cannot fit 280 at ANY gap. Six only occurs when the login tab
+    // is enabled; it is off today. State the boundary rather than imply it fits.
+    if (mh && need(6,280) > 280) console.log('NOTE ' + tpl + ': six cells need ' + need(6,280).toFixed(0) + 'px at 280 - login tab off today; enabling it would overflow that width');
     t(tpl + ': the cell is capped so gaps cannot explode', !!mh && Number(mh[3]) <= 80);
     t(tpl + ': the cell can shrink to its floor', css.includes('flex:1 1 0'));
     t(tpl + ': the bar respects the home indicator', css.includes('env(safe-area-inset-bottom'));
