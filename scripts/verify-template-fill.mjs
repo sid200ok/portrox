@@ -102,6 +102,12 @@ try {
     // The DESIGN changed: a 1fr grid spread five 22px icons across the viewport.
     // The requirement is a fixed bottom bar, not a display primitive.
     t(tpl + ': the bar is fixed to the bottom on compact screens', /\.nav-links\{[\s\S]{0,200}position:fixed[\s\S]{0,200}bottom:0/.test(css));
+    // PLACEMENT IS NOT ENOUGH. filter/backdrop-filter/transform/will-change on an
+    // ANCESTOR make it the containing block for a fixed child, so bottom:0 resolved
+    // against the 62px top bar and clipped the icons. Assert the ancestor is clean.
+    const navRule = /\.nav\{([^}]*)\}/.exec(css);
+    t(tpl + ': the nav rule exists', !!navRule);
+    t(tpl + ': the nav cannot re-parent the fixed bar', !!navRule && !/backdrop-filter|[^-]filter:|transform:|will-change:|contain:/.test(navRule[1]));
     t(tpl + ': the secondary item leaves the mobile bar', css.includes('.nav-sec{display:none}'));
     // ONE declaration per property. I removed this drift from .prose h2 and then
     // reintroduced it in the nav: base padding/font-size competing with the media

@@ -89,6 +89,16 @@ await mustThrow(() => MD.uploadMedia(REPO, site, 'big.png', Buffer.alloc(MD.MAX_
 }
 await mustThrow(() => MD.deleteMedia(REPO, site, NAME, 'wrong'), /confirmation/, 'delete wrong confirm');
 
+console.log('\n-- the panel states the cap the store ENFORCES --');
+// The header said 700 KB while the label said 10 MB and the store enforced 10 MB.
+// Two numbers in one panel, one a lie. Derive the expectation, never a literal.
+{
+  const ui = readFileSync(join(REPO, 'packages/cli/studio-ui.mjs'), 'utf8');
+  const mb = MD.MAX_BYTES / (1024 * 1024);
+  t('the panel states ' + mb + ' MB, not a stale cap', ui.includes('Max ' + mb + ' MB') && ui.includes('max ' + mb + ' MB'));
+  t('no stale 700 KB text survives', !ui.includes('700 KB'));
+}
+
 console.log('\n-- the offered kinds are exactly the DB constraint --');
 // A purpose the backend refuses is a DEAD CONTROL. Assert the UI list against the
 // LIVE constraint, not against a list I typed.

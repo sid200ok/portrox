@@ -843,7 +843,7 @@ function vSettings(){
       +'<td class="act"><button class="btn sm" data-act="mdavatar" data-name="'+h(f.name)+'">Set as avatar</button> '
       +'<button class="btn sm danger" data-act="mddel" data-name="'+h(f.name)+'">Delete</button></td></tr>'}).join('');
     body='<div class="card"><header><h3>Media</h3><span class="pill mute">'+fl.length+' file(s)</span></header>'
-      +'<p class="desc">Images are written into the site and shipped by the renderer to <span class="mono">assets/media/</span>. PNG, JPEG, WebP, GIF, AVIF only. SVG is refused because it can carry script. Content is checked against magic bytes, so a renamed file is rejected. Max '+Math.round(700)+' KB.</p>'
+      +'<p class="desc">Images are written into the site and shipped by the renderer to <span class="mono">assets/media/</span>. PNG, JPEG, WebP, GIF, AVIF only. SVG is refused because it can carry script. Content is checked against magic bytes, so a renamed file is rejected. Max 10 MB.</p>'
       +'<div class="field"><label>Site</label><select class="inp" id="md-site">'+sopts+'</select></div>'
       +'<div class="row wrap"><button class="btn" data-act="mdload">Load media</button></div>'
       +'<div class="hr"></div><div class="grid g2"><div class="field"><label>Image file (max 10 MB)</label><input class="inp" type="file" id="md-file" accept=".png,.jpg,.jpeg,.webp,.gif,.avif"></div>'

@@ -14,7 +14,13 @@ img{max-width:100%;display:block}
    the text still stopped short of the right edge. */
 .skip{position:absolute;left:-9999px;top:0;background:var(--acc);color:var(--on-acc);padding:10px 16px;font-weight:700;z-index:999}
 .skip:focus{left:0}
-.nav{position:sticky;top:0;z-index:50;background:color-mix(in srgb, var(--bg) 88%, transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+/* NO backdrop-filter HERE. filter/backdrop-filter/transform/will-change on an
+   ancestor establish a CONTAINING BLOCK for position:fixed descendants. The
+   mobile .nav-links is fixed INSIDE this nav, so the blur pinned the bottom bar
+   to the bottom of the 62px top bar and clipped it - the icons cut in half at the
+   top. Opaque background instead; the fixed bar keeps its own blur, which is fine
+   because an element's own filter does not re-parent itself. */
+.nav{position:sticky;top:0;z-index:50;background:var(--bg);border-bottom:1px solid var(--line)}
 /* min-height, not height. A hard height clips the brand and links when text is
    zoomed or the system font is large. Wrap instead of cut. */
 .nav-in{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:62px;flex-wrap:wrap;padding:6px 0}
