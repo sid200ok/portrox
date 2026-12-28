@@ -30,6 +30,7 @@ img{max-width:100%;display:block}
    overflow-wrap:anywhere broke it into nothing - that is why it vanished on mobile
    and at zoom. It must never shrink; .nav-in wraps instead. */
 .brand{font-weight:800;letter-spacing:-.02em;color:var(--fg);font-size:18px;flex:0 0 auto;white-space:nowrap}
+.brand-logo{display:block;height:30px;width:auto;max-width:160px;object-fit:contain}
 .brand span{color:var(--acc)}
 .nav-links{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 /* Sizing lives in the PRODUCTION NAV media queries only. Two declarations for

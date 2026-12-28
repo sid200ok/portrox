@@ -126,6 +126,19 @@ export async function renderSite(siteDir, outDir) {
       + (sec && o.active !== key ? ' class="nav-sec"' : '') + '>'
       + '<span class="nav-i" aria-hidden="true">' + svg(icon, 18) + '</span>'
       + '<span class="nav-l">' + label + '</span></a>';
+    // LOGO with a TEXT FALLBACK. A pointer to a missing file must not emit a
+    // broken image, so the file is stat'd, not trusted. aria-label carries the
+    // name either way - an image-only brand would otherwise be an unnamed link.
+    const initials = esc(String(name).slice(0,2).toUpperCase()) + '<span>.</span>';
+    let brandMark = initials;
+    const logoName = String((profile && profile.logo) || '');
+    if (logoName && /^[A-Za-z0-9._-]+$/.test(logoName)) {
+      try {
+        if (existsSync(join(siteDir, 'assets', logoName))) {
+          brandMark = '<img class="brand-logo" src="' + esc(B + 'assets/media/' + logoName) + '" alt="' + esc(name) + '">';
+        }
+      } catch {}
+    }
     const tabs = [link('index.html','Home','home','home')];
     if (nav.services !== false) tabs.push(link('services.html','Services','services','grid'));
     if (nav.appointments !== false) tabs.push(link('book.html','Book','book','cal'));
@@ -145,7 +158,7 @@ export async function renderSite(siteDir, outDir) {
       + '<link rel="stylesheet" href="' + B + 'assets/portrox.css">\n'
       + '<style id="portrox-theme">:root{' + Object.entries(tok).map(function(e){ return '--' + e[0] + ':' + esc(e[1]); }).join(';') + '}</style>\n</head><body>\n'
       + '<a class="skip" href="#main">Skip to content</a>\n'
-      + '<nav class="nav"><div class="wrap nav-in"><a class="brand" href="' + B + 'index.html">' + esc(String(name).slice(0,2).toUpperCase()) + '<span>.</span></a>'
+      + '<nav class="nav"><div class="wrap nav-in"><a class="brand" href="' + B + 'index.html" aria-label="' + esc(name) + ' - home">' + brandMark + '</a>'
       + '<div class="nav-links">' + tabs.join('') + '</div></div></nav>\n'
       + '<main id="main">' + o.body + '</main>\n'
       + '<footer><div class="wrap foot"><p>&copy; ' + year + ' ' + esc(name) + '. Built with <a href="' + B + 'about-website.html">Portrox</a>.</p>'

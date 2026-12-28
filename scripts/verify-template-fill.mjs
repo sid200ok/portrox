@@ -140,6 +140,12 @@ try {
     // saw it vanish. The property is that it CANNOT collapse, not that it can shrink.
     t(tpl + ': the brand cannot collapse', /\.brand\{[^}]*flex:0 0 auto/.test(css) && !/\.brand\{[^}]*min-width:0/.test(css));
     t(tpl + ': the brand does not break mid-word', !/\.brand\{[^}]*overflow-wrap:anywhere/.test(css));
+    // LOGO with a FALLBACK. No logo is set today, so the TEXT mark must still
+    // render, and the anchor must be NAMED either way.
+    const brandA = (h.match(/<a class="brand"[^>]*>/) || [''])[0];
+    t(tpl + ': the brand anchor is named', /aria-label="[^"]+"/.test(brandA));
+    t(tpl + ': with no logo the text mark renders', brandA.length > 0 && !h.includes('class="brand-logo"'));
+    t(tpl + ': the logo is height-bound so any ratio fits', css.includes('.brand-logo{display:block;height:30px;width:auto'));
     t(tpl + ': icons are pinned and cannot shrink', /\.nav-i svg\{[^}]*flex:0 0 auto/.test(css));
     t(tpl + ': the icon stroke cannot clip', /\.nav-i svg\{[^}]*overflow:visible/.test(css));
     t(tpl + ': the icon size is explicit', /\.nav-i svg\{[^}]*width:22px/.test(css));
