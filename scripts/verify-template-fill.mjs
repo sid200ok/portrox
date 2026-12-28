@@ -71,7 +71,15 @@ try {
     t(tpl + ': About Website is still reachable via the footer', h.includes('about-website.html') && h.includes('<footer>'));
     t(tpl + ': no external icon origin', !/fontawesome|iconify|cdn|fonts\.googleapis/i.test(nav));
     t(tpl + ': viewport-fit=cover for safe areas', h.includes('viewport-fit=cover'));
-    t(tpl + ': touch targets meet 44px', css.includes('min-height:56px') && css.includes('min-width:44px'));
+    // PROPERTY, not a literal. Demanding min-width:44px broke when it became 56,
+    // and 56 SATISFIES the minimum. It passes now only because 44 happens to be
+    // present again - luck, not a measurement. Parse the numbers and compare.
+    const mh = /min-height:(\d+)px;min-width:(\d+)px;max-width:(\d+)px;flex:1 1 0/.exec(css);
+    t(tpl + ': touch targets meet the 44px HIG minimum', !!mh && Number(mh[1]) >= 44 && Number(mh[2]) >= 44);
+    t(tpl + ': five cells fit a 320px phone', !!mh && (5 * Number(mh[2]) + 4 * 6 + 8) <= 320);
+    t(tpl + ': six cells still fit 320px with login on', !!mh && (6 * Number(mh[2]) + 5 * 6 + 8) <= 320);
+    t(tpl + ': the cell is capped so gaps cannot explode', !!mh && Number(mh[3]) <= 80);
+    t(tpl + ': the cell can shrink to its floor', css.includes('flex:1 1 0'));
     t(tpl + ': the bar respects the home indicator', css.includes('env(safe-area-inset-bottom'));
     // PROPERTY, not a literal pixel count. Asserting calc(64px broke the moment the
     // bar grew to 70px for icon-only. The property is: body reserves at least the
@@ -79,7 +87,9 @@ try {
     const pad = /body\{padding-bottom:calc\((\d+)px\s*\+\s*env\(safe-area-inset-bottom/.exec(css);
     t(tpl + ': content is not hidden behind the bar', !!pad && Number(pad[1]) >= 56);
     t(tpl + ': the reserved space covers the icon-only bar', !!pad && Number(pad[1]) >= 70);
-    t(tpl + ': the bar is a bottom grid on compact screens', css.includes('grid-auto-flow:column'));
+    // The DESIGN changed: a 1fr grid spread five 22px icons across the viewport.
+    // The requirement is a fixed bottom bar, not a display primitive.
+    t(tpl + ': the bar is fixed to the bottom on compact screens', /\.nav-links\{[\s\S]{0,200}position:fixed[\s\S]{0,200}bottom:0/.test(css));
     t(tpl + ': the secondary item leaves the mobile bar', css.includes('.nav-sec{display:none}'));
     // ONE declaration per property. I removed this drift from .prose h2 and then
     // reintroduced it in the nav: base padding/font-size competing with the media
@@ -107,7 +117,19 @@ try {
     t(tpl + ': no hard nav height survives', !/\.nav-in\{[^}]*[^-]height:62px/.test(css) && !css.includes('.nav-in{height:56px}'));
     // ZOOM. A hard height clips; a flex item's min-content floor overflows. Both
     // were reported by the owner as "part of the layout goes hidden at high zoom".
-    t(tpl + ': the brand can shrink below min-content', /\.brand\{[^}]*min-width:0/.test(css));
+    // REVERSED, and the reason matters. min-width:0 on a THREE-CHARACTER brand let
+    // it shrink to zero and overflow-wrap:anywhere broke it into nothing - the owner
+    // saw it vanish. The property is that it CANNOT collapse, not that it can shrink.
+    t(tpl + ': the brand cannot collapse', /\.brand\{[^}]*flex:0 0 auto/.test(css) && !/\.brand\{[^}]*min-width:0/.test(css));
+    t(tpl + ': the brand does not break mid-word', !/\.brand\{[^}]*overflow-wrap:anywhere/.test(css));
+    t(tpl + ': icons are pinned and cannot shrink', /\.nav-i svg\{[^}]*flex:0 0 auto/.test(css));
+    t(tpl + ': the icon stroke cannot clip', /\.nav-i svg\{[^}]*overflow:visible/.test(css));
+    t(tpl + ': the icon size is explicit', /\.nav-i svg\{[^}]*width:22px/.test(css));
+    // The cap evaluated to max(4px, NEGATIVE) on every phone - it never engaged.
+    // The property is a BOUNDED gap and a centred group, at every width.
+    t(tpl + ': the mobile bar centres a bounded group', css.includes('justify-content:center;align-items:stretch;gap:clamp(6px,3vw,26px)'));
+    t(tpl + ': no 1fr grid spreading icons across the viewport', !css.includes('grid-auto-columns:1fr'));
+    t(tpl + ': the dead viewport cap is gone', !css.includes('padding-inline:max(4px'));
   }
 } catch (e) { fail('render threw: ' + e.message); }
 finally { try { rmSync(box, { recursive: true, force: true }); } catch {} }

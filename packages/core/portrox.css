@@ -20,7 +20,10 @@ img{max-width:100%;display:block}
 .nav-in{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:62px;flex-wrap:wrap;padding:6px 0}
 /* A flex item's automatic minimum is min-content. At large text the brand
    pushed the bar past the viewport. min-width:0 + wrap lets it shrink instead. */
-.brand{font-weight:800;letter-spacing:-.02em;color:var(--fg);font-size:18px;min-width:0;overflow-wrap:anywhere}
+/* The brand is THREE CHARACTERS. min-width:0 let it shrink to ZERO and
+   overflow-wrap:anywhere broke it into nothing - that is why it vanished on mobile
+   and at zoom. It must never shrink; .nav-in wraps instead. */
+.brand{font-weight:800;letter-spacing:-.02em;color:var(--fg);font-size:18px;flex:0 0 auto;white-space:nowrap}
 .brand span{color:var(--acc)}
 .nav-links{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 /* Sizing lives in the PRODUCTION NAV media queries only. Two declarations for
@@ -189,7 +192,10 @@ footer{border-top:1px solid var(--line);padding:30px 0;color:var(--dim);font-siz
    Tokens only, so forest, midnight, paper and slate all style it identically. */
 .nav-links a{display:inline-flex;align-items:center;gap:7px}
 .nav-i{display:inline-flex;flex:0 0 auto}
-.nav-i svg{display:block}
+/* The SVG carries hard width/height ATTRIBUTES and is a flex item with default
+   flex-shrink:1, so it could be squeezed; the stroke could clip at the viewBox edge.
+   Pin the size, forbid shrinking, and let the stroke overflow its box. */
+.nav-i svg{display:block;width:22px;height:22px;flex:0 0 auto;overflow:visible}
 .nav-l{white-space:nowrap}
 .nav-links a[aria-current=page] .nav-i{color:var(--acc)}
 .nav-links a[aria-current=page]{position:relative}
@@ -201,14 +207,23 @@ footer{border-top:1px solid var(--line);padding:30px 0;color:var(--dim);font-siz
   .nav-in{min-height:56px}
   .nav-links{
     position:fixed;left:0;right:0;bottom:0;z-index:60;
-    display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:0;
+    /* CENTRED FLEX, not 1fr grid. 1fr across the whole viewport gave ~76px per
+       column for a 22px icon - the huge gaps the owner reported. A bounded gap
+       centres the group at EVERY width; no dead space, no viewport maths. */
+    display:flex;justify-content:center;align-items:stretch;gap:clamp(6px,3vw,26px);
     background:color-mix(in srgb, var(--bg) 94%, transparent);
     backdrop-filter:blur(14px);border-top:1px solid var(--line);
     padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));
+    /* 1fr across the WHOLE viewport left ~60px of dead space per icon. Cap the
+       content width and centre it; the bar still spans the screen visually. */
   }
   .nav-links a{
     flex-direction:column;gap:3px;justify-content:center;
-    min-height:56px;min-width:44px;padding:6px 2px;border-radius:12px;
+    /* 44px is the HIG MINIMUM, not 56. flex:0 0 auto at 56px could not shrink:
+       5x56 + gaps = 326px on a 320px phone - horizontal overflow, the exact cut-off
+       symptom being fixed. Flex 44->72 instead: the cap stops the gaps exploding,
+       the floor keeps the target legal, and the group still fits 320px. */
+    min-height:56px;min-width:44px;max-width:72px;flex:1 1 0;padding:6px 4px;border-radius:12px;
     font-size:10.5px;font-weight:700;letter-spacing:.01em;text-align:center;
   }
   /* ICON-ONLY on mobile, by owner directive. The accessible name lives on the
