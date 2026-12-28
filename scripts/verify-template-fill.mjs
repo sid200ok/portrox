@@ -76,6 +76,9 @@ try {
     // present again - luck, not a measurement. Parse the numbers and compare.
     const mh = /min-height:(\d+)px;min-width:(\d+)px;max-width:(\d+)px;flex:1 1 0/.exec(css);
     t(tpl + ': touch targets meet the 44px HIG minimum', !!mh && Number(mh[1]) >= 44 && Number(mh[2]) >= 44);
+    // ZERO SLACK is stated, not hidden: six cells need exactly 320px. 280 is
+    // below any shipping phone (narrowest common is 320), so that NOTE is a stress
+    // bound, not a real device. 6x44 + 5x6 + 8 = 302 is the arithmetic floor.
     // The gap is clamp(6px,3vw,26px), so at the width under test it is 3vw - NOT
     // the clamp floor. Using 6 printed 302 where the truth is 320. Compute the gap
     // at each width and test the narrowest common phone too.
