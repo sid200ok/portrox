@@ -157,13 +157,13 @@ try {
   for (const act of ['iwload','iwpreview','iwsave']) {
     app.includes(act) ? ok('intro action ' + act) : fail('intro action ' + act + ' missing');
   }
-  for (const ep of ['/api/media/','/api/media/upload','/api/media/delete','/api/media/avatar']) {
+  for (const ep of ['/api/media/','/api/media/upload','/api/media/delete','/api/media/avatar','/api/media/logo']) {
     app.includes(ep) ? ok('UI calls ' + ep) : fail('UI never calls ' + ep);
   }
   for (const id of ['md-site','md-file','md-alt']) {
     app.includes(id) ? ok('media control ' + id) : fail('media control ' + id + ' missing');
   }
-  for (const act of ['mdload','mdup','mdavatar','mddel']) {
+  for (const act of ['mdload','mdup','mdavatar','mdlogo','mddel']) {
     app.includes(act) ? ok('media action ' + act) : fail('media action ' + act + ' missing');
   }
   for (const ep of ['/api/inbox/','/api/inbox/triage','/api/inbox/delete']) {
