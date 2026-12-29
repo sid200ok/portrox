@@ -39,6 +39,17 @@ img{max-width:100%;display:block}
 .nav-links a:hover{color:var(--acc);background:color-mix(in srgb, var(--acc) 7%, transparent);text-decoration:none}
 .nav-links a[aria-current=page]{color:var(--acc);background:color-mix(in srgb, var(--acc) 8%, transparent)}
 .hero{padding:82px 0 58px;text-align:center;background:radial-gradient(ellipse at 50% -10%,color-mix(in srgb, var(--acc) 45%, var(--bg)) 0%,transparent 62%)}
+/* HERO IMAGES. isolation keeps the layer stack inside the hero. overflow:hidden
+   clips the IMAGES to the hero box - the opposite of the postwin case, where it
+   clipped TEXT. The SCRIM
+   is not decoration: text over an unscrimmed photo loses contrast. Tokens only,
+   so every template scrims with its own bg. The global reduced-motion rule
+   already kills the animation - no second guard needed. */
+.hero{position:relative;isolation:isolate}
+.hero-bg{position:absolute;inset:0;z-index:0;overflow:hidden}
+.hero-bg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}
+.hero-bg::after{content:"";position:absolute;inset:0;z-index:1;background:color-mix(in srgb, var(--bg) 74%, transparent)}
+.hero>.wrap{position:relative;z-index:2}
 .pill{display:inline-flex;align-items:center;gap:8px;padding:5px 13px;border-radius:999px;background:color-mix(in srgb, var(--acc) 8%, transparent);border:1px solid color-mix(in srgb, var(--acc) 27%, transparent);color:var(--acc);font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
 .pill i{width:7px;height:7px;border-radius:50%;background:var(--ok);display:inline-block}
 h1{font-size:clamp(2.3rem,5.6vw,4rem);line-height:1.06;letter-spacing:-.03em;margin:18px 0 12px;color:var(--fg);font-weight:800}

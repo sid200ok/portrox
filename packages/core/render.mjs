@@ -2,6 +2,7 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, statSync, copyFileSync, rmSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { heroLayers } from './hero-bg.mjs';
 const CORE = dirname(fileURLToPath(import.meta.url));
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -156,6 +157,7 @@ export async function renderSite(siteDir, outDir) {
       + (cfg.seo && cfg.seo.og_image ? '<meta property="og:image" content="' + esc(cfg.seo.og_image) + '">\n' : '')
       + '<meta name="twitter:card" content="' + (cfg.seo && cfg.seo.og_image ? 'summary_large_image' : 'summary') + '"><meta name="generator" content="Portrox">\n'
       + '<link rel="stylesheet" href="' + B + 'assets/portrox.css">\n'
+      + (o.heroCss ? '<style id="portrox-hero">' + o.heroCss + '</style>' : '')
       + '<style id="portrox-theme">:root{' + Object.entries(tok).map(function(e){ return '--' + e[0] + ':' + esc(e[1]); }).join(';') + '}</style>\n</head><body>\n'
       + '<a class="skip" href="#main">Skip to content</a>\n'
       + '<nav class="nav"><div class="wrap nav-in"><a class="brand" href="' + B + 'index.html" aria-label="' + esc(name) + ' - home">' + brandMark + '</a>'
@@ -251,8 +253,9 @@ export async function renderSite(siteDir, outDir) {
       + '</aside>'
     : '';
 
-  pages['index.html'] = layout({ title: (cfg.seo && cfg.seo.title) || name, desc: (cfg.seo && cfg.seo.description) || '', active:'home',
-    body: '<section class="hero"><div class="wrap' + (posts.length ? ' hero-split' : '') + '">'
+  const heroBg = heroLayers(siteDir, cfg.theme || {}, B);
+  pages['index.html'] = layout({ title: (cfg.seo && cfg.seo.title) || name, desc: (cfg.seo && cfg.seo.description) || '', active:'home', heroCss: heroBg.css,
+    body: '<section class="hero">' + heroBg.html + '<div class="wrap' + (posts.length ? ' hero-split' : '') + '">'
       + '<div class="hero-left">'
       + (cfg.flags && cfg.flags.available_for_hire ? '<span class="pill"><i></i>Available for hire</span>' : '')
       + '<div class="prose" style="margin:0;text-align:left">' + md(txt(join(siteDir,'content/intro.md'), '# ' + name)) + '</div>'
