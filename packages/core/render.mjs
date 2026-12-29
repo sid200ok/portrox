@@ -163,8 +163,30 @@ export async function renderSite(siteDir, outDir) {
       + '<nav class="nav"><div class="wrap nav-in"><a class="brand" href="' + B + 'index.html" aria-label="' + esc(name) + ' - home">' + brandMark + '</a>'
       + '<div class="nav-links">' + tabs.join('') + '</div></div></nav>\n'
       + '<main id="main">' + o.body + '</main>\n'
-      + '<footer><div class="wrap foot"><p>&copy; ' + year + ' ' + esc(name) + '. Built with <a href="' + B + 'about-website.html">Portrox</a>.</p>'
-      + '<p>' + esc((cfg.pages && cfg.pages.mode) === 'project' ? 'Project site' : 'User site') + ' · static · HTTPS</p></div></footer>\n</body></html>';
+      + '<footer><div class="wrap">'
+      + '<div class="foot-grid">'
+      + '<div class="foot-brand"><b>' + esc(name) + '</b>'
+      + (profile.headline ? '<p>' + esc(String(profile.headline)) + '</p>' : '')
+      + (profile.location ? '<p class="foot-dim">' + esc(String(profile.location)) + '</p>' : '') + '</div>'
+      + '<nav class="foot-col" aria-label="Pages"><b>Pages</b>'
+      + '<a href="' + B + 'index.html">Home</a>'
+      + (nav.services !== false ? '<a href="' + B + 'services.html">Services</a>' : '')
+      + (nav.appointments !== false ? '<a href="' + B + 'book.html">Book a call</a>' : '')
+      + '<a href="' + B + 'posts.html">Posts</a>'
+      + (nav.about !== false ? '<a href="' + B + 'about.html">About me</a>' : '')
+      + '<a href="' + B + 'about-website.html">About this site</a></nav>'
+      + (function(){
+          const L = (profile && profile.links) || {};
+          const rows = [];
+          if (L.github) rows.push('<a href="' + esc(L.github) + '" rel="noopener noreferrer" target="_blank">GitHub</a>');
+          if (L.linkedin) rows.push('<a href="' + esc(L.linkedin) + '" rel="noopener noreferrer" target="_blank">LinkedIn</a>');
+          if (L.email || profile.email) rows.push('<a href="mailto:' + esc(L.email || profile.email) + '">Email</a>');
+          return rows.length ? '<nav class="foot-col" aria-label="Elsewhere"><b>Elsewhere</b>' + rows.join('') + '</nav>' : '';
+        })()
+      + '</div>'
+      + '<div class="foot"><p>&copy; ' + year + ' ' + esc(name) + '. Built with <a href="' + B + 'about-website.html">Portrox</a>.</p>'
+      + '<p>' + esc((cfg.pages && cfg.pages.mode) === 'project' ? 'Project site' : 'User site') + ' · static · HTTPS</p></div>'
+      + '</div></footer>\n</body></html>';
   };
 
   rmSync(outDir, { recursive:true, force:true });

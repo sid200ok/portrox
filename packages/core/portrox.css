@@ -8,10 +8,6 @@ img{max-width:100%;display:block}
    left huge margins when zoomed out and only filled when zoomed in, so the whole
    layout appeared to scale rather than the content. Gutters are responsive. */
 .wrap{width:100%;max-width:none;margin:0;padding:0 clamp(16px,3.5vw,56px)}
-/* NO MEASURE CAP, by owner directive. THIS was the rule still capping the text:
-   it applied to EVERY p and li inside main, including the post captions and all of
-   about.html. Removing .prose's 74ch cap alone left this one in force, which is why
-   the text still stopped short of the right edge. */
 .skip{position:absolute;left:-9999px;top:0;background:var(--acc);color:var(--on-acc);padding:10px 16px;font-weight:700;z-index:999}
 .skip:focus{left:0}
 /* NO backdrop-filter HERE. filter/backdrop-filter/transform/will-change on an
@@ -24,8 +20,6 @@ img{max-width:100%;display:block}
 /* min-height, not height. A hard height clips the brand and links when text is
    zoomed or the system font is large. Wrap instead of cut. */
 .nav-in{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:62px;flex-wrap:wrap;padding:6px 0}
-/* A flex item's automatic minimum is min-content. At large text the brand
-   pushed the bar past the viewport. min-width:0 + wrap lets it shrink instead. */
 /* The brand is THREE CHARACTERS. min-width:0 let it shrink to ZERO and
    overflow-wrap:anywhere broke it into nothing - that is why it vanished on mobile
    and at zoom. It must never shrink; .nav-in wraps instead. */
@@ -93,6 +87,18 @@ textarea{resize:vertical;min-height:130px}
 .slots{display:flex;flex-wrap:wrap;gap:9px}
 .slot{padding:9px 15px;border-radius:9px;background:var(--panel);border:1px solid var(--line);color:var(--fg);font-size:14px}
 footer{border-top:1px solid var(--line);padding:30px 0;color:var(--dim);font-size:13px}
+/* PRODUCTION FOOTER: brand column, pages column, elsewhere column, then a legal
+   row. Columns collapse rather than squeeze three across 320px. Tokens only. */
+.foot-grid{display:grid;grid-template-columns:2fr 1fr 1fr;gap:clamp(20px,4vw,56px);padding-bottom:26px;margin-bottom:20px;border-bottom:1px solid var(--line)}
+.foot-brand b{display:block;font-size:16px;color:var(--fg);letter-spacing:-.01em;margin-bottom:8px}
+.foot-brand p{margin:0 0 6px;font-size:13.5px;line-height:1.55;color:var(--dim)}
+.foot-dim{font-size:12.5px}
+.foot-col{display:flex;flex-direction:column;gap:9px;min-width:0}
+.foot-col b{font-size:11px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--fg);margin-bottom:3px}
+.foot-col a{font-size:13.5px;color:var(--dim);overflow-wrap:anywhere}
+.foot-col a:hover{color:var(--acc)}
+@media (max-width:760px){.foot-grid{grid-template-columns:1fr 1fr;gap:24px}.foot-brand{grid-column:1/-1}}
+@media (max-width:420px){.foot-grid{grid-template-columns:1fr}}
 .foot{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center}
 /* Heading and list rhythm lives in the SECTION RHYTHM block below. Two
    conflicting declarations for the same property is how a layout drifts. */
@@ -147,7 +153,7 @@ footer{border-top:1px solid var(--line);padding:30px 0;color:var(--dim);font-siz
 .postslide .btn{align-self:flex-start;flex:0 0 auto}
 .postbar{display:flex;align-items:center;gap:8px;padding:10px 12px;border-top:1px solid var(--line)}
 .postbar .postdot{width:9px;height:9px;border-radius:50%;border:1px solid var(--dim);background:transparent;padding:0;cursor:pointer}
-.postbar .postdot.is-on{background:var(--accent);border-color:var(--accent)}
+.postbar .postdot.is-on{background:var(--acc);border-color:var(--acc)}
 .postbar .postnav{margin-left:auto;display:flex;gap:6px}
 @media (prefers-reduced-motion:reduce){.postslide{transition:none}}
 
@@ -232,8 +238,6 @@ footer{border-top:1px solid var(--line);padding:30px 0;color:var(--dim);font-siz
     background:color-mix(in srgb, var(--bg) 94%, transparent);
     backdrop-filter:blur(14px);border-top:1px solid var(--line);
     padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));
-    /* 1fr across the WHOLE viewport left ~60px of dead space per icon. Cap the
-       content width and centre it; the bar still spans the screen visually. */
   }
   .nav-links a{
     flex-direction:column;gap:3px;justify-content:center;

@@ -10,7 +10,7 @@
  * Templates are TOKEN sets sharing ONE stylesheet. That is asserted too, so a
  * future per-template CSS fork cannot make this proof partial.
  */
-import { mkdtempSync, mkdirSync, cpSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, cpSync, rmSync, readFileSync, existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { renderSite } from '../packages/core/render.mjs';
 import { pxTmp, REPO } from '../packages/core/paths.mjs';
@@ -50,6 +50,14 @@ try {
     const h = readFileSync(join(out, 'index.html'), 'utf8');
     const ab = readFileSync(join(out, 'about.html'), 'utf8');
     t(tpl + ': NO ch measure cap anywhere', !/max-width:\d+ch/.test(css));
+    // EVERY var() MUST NAME A REAL TOKEN. --accent was undefined, so the active
+    // post dot had no fill and the current-slide indicator was invisible. An
+    // undefined var() with no fallback makes the whole declaration invalid - it
+    // fails SILENTLY in the browser and no gate looked. This catches the class.
+    const defined = new Set([...css.matchAll(/(--[a-z0-9-]+)\s*:/g)].map(m => m[1]));
+    const used = [...css.matchAll(/var\((--[a-z0-9-]+)/g)].map(m => m[1]);
+    const missing = [...new Set(used.filter(v => !defined.has(v)))];
+    t(tpl + ': every var() names a defined token', missing.length === 0, missing.join(', '));
     t(tpl + ': window caption justified', css.includes('pre-wrap;text-align:justify'));
     t(tpl + ': prose justified', (has(css,'.prose p','text-align:justify') && has(css,'.prose li','text-align:justify')));
     t(tpl + ': timeline caption justified', has(css,'#posts .card p','text-align:justify'));
@@ -140,11 +148,21 @@ try {
     // saw it vanish. The property is that it CANNOT collapse, not that it can shrink.
     t(tpl + ': the brand cannot collapse', /\.brand\{[^}]*flex:0 0 auto/.test(css) && !/\.brand\{[^}]*min-width:0/.test(css));
     t(tpl + ': the brand does not break mid-word', !/\.brand\{[^}]*overflow-wrap:anywhere/.test(css));
-    // LOGO with a FALLBACK. No logo is set today, so the TEXT mark must still
-    // render, and the anchor must be NAMED either way.
+    // LOGO with a FALLBACK. Which branch applies depends on the OWNER's data,
+    // so it is read, never assumed. The anchor must be NAMED either way.
     const brandA = (h.match(/<a class="brand"[^>]*>/) || [''])[0];
     t(tpl + ': the brand anchor is named', /aria-label="[^"]+"/.test(brandA));
-    t(tpl + ': with no logo the text mark renders', brandA.length > 0 && !h.includes('class="brand-logo"'));
+    // CONDITIONAL ON THE DATA, not on "today". The owner SET a logo, and this
+    // assertion - which hard-coded its absence - failed on a WORKING feature.
+    // Derive the expectation from the scratch profile and the file's existence.
+    const pj = JSON.parse(readFileSync(join(dst, 'data', 'profile.json'), 'utf8'));
+    const lg = String(pj.logo || '');
+    const lgLive = !!lg && /^[A-Za-z0-9._-]+$/.test(lg) && existsSync(join(dst, 'assets', lg));
+    const hasImg = h.includes('class="brand-logo"');
+    lgLive
+      ? t(tpl + ': a SET logo renders as an image', hasImg && h.includes('assets/media/' + lg))
+      : t(tpl + ': with no live logo the TEXT mark renders', !hasImg && /<a class="brand"[^>]*>[^<]*<span>\.<\/span>/.test(h));
+    t(tpl + ': the brand mark is one or the other, never both', hasImg !== /<a class="brand"[^>]*>[A-Z]{2}<span>/.test(h));
     t(tpl + ': the logo is height-bound so any ratio fits', css.includes('.brand-logo{display:block;height:30px;width:auto'));
     t(tpl + ': icons are pinned and cannot shrink', /\.nav-i svg\{[^}]*flex:0 0 auto/.test(css));
     t(tpl + ': the icon stroke cannot clip', /\.nav-i svg\{[^}]*overflow:visible/.test(css));
