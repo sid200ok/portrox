@@ -42,6 +42,8 @@ node scripts/run-gate.mjs scripts/verify-render.mjs || stop "render verification
 step "templates render as themselves"
 step "css rule helper"
 node scripts/run-gate.mjs scripts/verify-css-rule.mjs || stop "the shared CSS-rule helper is wrong"
+step "hero background layers"
+node scripts/run-gate.mjs scripts/verify-hero-bg.mjs || stop "the hero background layers are wrong"
 node scripts/run-gate.mjs scripts/verify-templates.mjs || stop "a template does not render as itself"
 step "text fills every template"
 node scripts/run-gate.mjs scripts/verify-template-fill.mjs || stop "text does not fill the width in every template"
