@@ -441,6 +441,14 @@ const server = createServer(async (req, res) => {
         try { return json(200, await MD.deleteMedia(REPO, String(b.site || ''), String(b.name || ''), String(b.confirm || ''))); }
         catch (e) { return json(e.code || 400, { error: redact(e.message) }); }
       }
+      // The store had setLogo, proven behaviourally, and NOTHING called it.
+      // Same guarded POST block as every other write: session, CSRF, Host, Origin.
+      if (p === '/api/media/logo') {
+        try {
+          const MS = await import('./media-store.mjs');
+          return json(200, await MS.setLogo(REPO, String(b.site || ''), String(b.name || '')));
+        } catch (e) { return json(e.code || 400, { error: redact(e.message) }); }
+      }
       if (p === '/api/media/avatar') {
         try { return json(200, await MD.setAvatar(REPO, String(b.site || ''), String(b.name || ''))); }
         catch (e) { return json(e.code || 400, { error: redact(e.message) }); }

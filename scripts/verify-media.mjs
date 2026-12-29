@@ -99,6 +99,42 @@ console.log('\n-- the panel states the cap the store ENFORCES --');
   t('no stale 700 KB text survives', !ui.includes('700 KB'));
 }
 
+console.log('\n-- the logo pointer is REACHABLE and clears on delete --');
+// setLogo existed and was proven, but nothing called it. Presence is not the
+// property: the ROUTE must be guarded and DELETE must clear BOTH pointers, or a
+// later upload of the same filename resurrects the logo at different content.
+{
+  const dm = readFileSync(join(REPO, 'packages/cli/studio-daemon.mjs'), 'utf8');
+  const ui = readFileSync(join(REPO, 'packages/cli/studio-ui.mjs'), 'utf8');
+  t('the logo route exists', dm.includes("'/api/media/logo'"));
+  t('it calls the proven store', dm.includes('MS.setLogo('));
+  t('it sits after the GET block', dm.indexOf("'/api/media/logo'") > dm.indexOf("req.method === 'GET'"));
+  t('the row offers Set as logo', ui.includes('data-act="mdlogo"'));
+  t('the action calls the route', ui.includes("api('/api/media/logo'"));
+  const st = JSON.parse(readFileSync(join(REPO, '.portrox', 'state.json'), 'utf8'));
+  const r = await fetch('http://127.0.0.1:' + st.port + '/api/media/logo', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+  t('POST without a session is refused (' + r.status + ')', r.status === 401 || r.status === 403);
+
+  const pf = join(REPO, 'sites', site, 'data', 'profile.json');
+  const before = readFileSync(pf, 'utf8');
+  const NM = 'zz-logo-gate.png';
+  const png = Buffer.concat([Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]), Buffer.alloc(56)]);
+  try {
+    await MD.uploadMedia(REPO, site, NM, png.toString('base64'), { alt: 'logo gate', kind: 'attachment' });
+    await MD.setLogo(REPO, site, NM);
+    t('setLogo writes the pointer', JSON.parse(readFileSync(pf, 'utf8')).logo === NM);
+    await MD.deleteMedia(REPO, site, NM, NM);
+    const j = JSON.parse(readFileSync(pf, 'utf8'));
+    t('delete clears the LOGO pointer', j.logo === undefined, String(j.logo));
+    t('delete leaves the AVATAR pointer alone', j.avatar === JSON.parse(before).avatar);
+  } catch (e) { fail('logo round trip threw: ' + e.message); }
+  finally {
+    writeFileSync(pf, before);
+    t('profile.json restored byte-identical', readFileSync(pf, 'utf8') === before);
+    try { await MD.deleteMedia(REPO, site, NM, NM); } catch {}
+  }
+}
+
 console.log('\n-- the offered kinds are exactly the DB constraint --');
 // A purpose the backend refuses is a DEAD CONTROL. Assert the UI list against the
 // LIVE constraint, not against a list I typed.

@@ -18,7 +18,7 @@ Range: DevOps, backend, frontend, AI/ML and voice-AI platforms, VoIP, cybersecur
 
 ## Education
 
-- **B.E. Electronics and Communication Engineering** — Visvesvaraya Technological University (VTU), Belagavi · completed Jan 2023
+- **B.E. Electronics and Communication Engineering** — Visvesvaraya Technological University (VTU), Belagavi · completed Jan 2020
 - **12th (Science, PCM)** — Bihar School Examination Board · Apr 2015
 - **10th** — CBSE · May 2013
 

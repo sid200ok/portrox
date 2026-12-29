@@ -119,7 +119,13 @@ export async function deleteMedia(repo, siteId, fileName, confirm) {
   const prof = join(repo, 'sites', String(siteId), 'data', 'profile.json');
   if (existsSync(prof)) {
     const j = JSON.parse(readFileSync(prof, 'utf8'));
-    if (j.avatar === name) { delete j.avatar; writeFileSync(prof, JSON.stringify(j, null, 2) + '\n'); }
+    // BOTH pointers. Clearing only avatar left profile.logo dangling: the
+    // renderer falls back to text, but a LATER upload of the same filename
+    // silently resurrects the logo pointing at DIFFERENT content.
+    let dirty = false;
+    if (j.avatar === name) { delete j.avatar; dirty = true; }
+    if (j.logo === name) { delete j.logo; dirty = true; }
+    if (dirty) writeFileSync(prof, JSON.stringify(j, null, 2) + '\n');
   }
   return { deleted: name };
 }
@@ -138,6 +144,24 @@ export async function setAvatar(repo, siteId, fileName) {
     await run('update public.media set kind = ' + lit('avatar') + ' where site_id = ' + lit(siteId) + ' and storage_path = ' + lit('assets/media/' + name) + ';');
   }
   return { avatar: name, previous: prev };
+}
+
+// Same mechanism as setAvatar, which already passes the profile shape
+// validator. Copying a PROVEN write path instead of guessing the validator's
+// rules is why this needs no migration and no contract change.
+export async function setLogo(repo, siteId, fileName) {
+  const { root, dir } = siteDir(repo, siteId);
+  const { name } = safeName(fileName);
+  if (existsSync(join(dir, name)) === false) throw new MediaError('no such media file: ' + name, 404);
+  const prof = join(root, 'data', 'profile.json');
+  const j = JSON.parse(readFileSync(prof, 'utf8'));
+  const prev = j.logo || null;
+  j.logo = name;
+  writeFileSync(prof, JSON.stringify(j, null, 2) + '\n');
+  // NO DB kind change. There is no 'logo' kind in the constraint, so the copied
+  // kinds.includes('logo') branch could never run - dead code that read as live.
+  // The logo is a POINTER in profile.json; the media row keeps its uploaded kind.
+  return { logo: name, previous: prev };
 }
 
 export async function dbRows(siteId) {

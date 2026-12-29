@@ -841,6 +841,7 @@ function vSettings(){
     var trs=fl.map(function(f){return '<tr><td class="mono">'+h(f.name)+'</td><td>'+f.bytes+' B</td>'
       +'<td class="mono">'+h(f.path)+'</td>'
       +'<td class="act"><button class="btn sm" data-act="mdavatar" data-name="'+h(f.name)+'">Set as avatar</button> '
+      +'<button class="btn sm" data-act="mdlogo" data-name="'+h(f.name)+'">Set as logo</button> '
       +'<button class="btn sm danger" data-act="mddel" data-name="'+h(f.name)+'">Delete</button></td></tr>'}).join('');
     body='<div class="card"><header><h3>Media</h3><span class="pill mute">'+fl.length+' file(s)</span></header>'
       +'<p class="desc">Images are written into the site and shipped by the renderer to <span class="mono">assets/media/</span>. PNG, JPEG, WebP, GIF, AVIF only. SVG is refused because it can carry script. Content is checked against magic bytes, so a renamed file is rejected. Max 10 MB.</p>'
@@ -1435,6 +1436,11 @@ function act(a,id,btn){
         .catch(function(x){S.md.err=x.message;toast(x.message,'err');render()})};
     rd.onerror=function(){toast('Could not read the file','err')};
     rd.readAsDataURL(f);return}
+  if(a==='mdlogo'){var n=btn.getAttribute('data-name');
+    return api('/api/media/logo',{site:$('md-site').value,name:n})
+      .then(function(j){toast('Logo set to '+j.logo,'ok');logline('logo '+j.logo,'ok');return api('/api/media/'+encodeURIComponent($('md-site').value)).then(function(l){S.md.list=l;render()})})
+      .catch(function(x){toast(x.message,'err');logline('logo FAILED: '+x.message,'err')});
+  }
   if(a==='mdavatar'){var n=btn.getAttribute('data-name');
     return api('/api/media/avatar',{site:S.md.site,name:n}).then(function(j){toast('Avatar set to '+j.avatar+' - rebuild to ship','ok')}).catch(function(x){toast(x.message,'err')})}
   if(a==='mddel'){var n=btn.getAttribute('data-name');if(prompt('Type the filename to DELETE it:')!==n)return;
