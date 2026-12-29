@@ -164,6 +164,26 @@ try {
       : t(tpl + ': with no live logo the TEXT mark renders', !hasImg && /<a class="brand"[^>]*>[^<]*<span>\.<\/span>/.test(h));
     t(tpl + ': the brand mark is one or the other, never both', hasImg !== /<a class="brand"[^>]*>[A-Z]{2}<span>/.test(h));
     t(tpl + ': the logo is height-bound so any ratio fits', css.includes('.brand-logo{display:block;height:30px;width:auto'));
+    // THE FOOTER WAS SHIPPED UNGUARDED. The only existing check was '<footer>
+    // exists', written before the three-column footer. Assert the columns, the
+    // collapse, and that the content is DERIVED from profile and nav - not typed.
+    const foot = (h.match(/<footer>[\s\S]*?<\/footer>/) || [''])[0];
+    const pj2 = JSON.parse(readFileSync(join(dst, 'data', 'profile.json'), 'utf8'));
+    const sj2 = JSON.parse(readFileSync(join(dst, 'site.json'), 'utf8'));
+    const nv = sj2.nav || {};
+    t(tpl + ': the footer has a brand column', foot.includes('class="foot-brand"'));
+    t(tpl + ': the brand column names the owner', foot.includes('>' + pj2.full_name + '<'));
+    t(tpl + ': the footer has TWO link columns', (foot.match(/class="foot-col"/g) || []).length === 2);
+    t(tpl + ': both footer navs are labelled', foot.includes('aria-label="Pages"') && foot.includes('aria-label="Elsewhere"'));
+    t(tpl + ': the primary nav is labelled too', /<nav class="nav" aria-label="Primary"/.test(h));
+    t(tpl + ': Pages lists Posts', foot.includes('posts.html'));
+    t(tpl + ': Pages honours the nav flags', nv.services === false ? !foot.includes('services.html') : foot.includes('services.html'));
+    const lk = pj2.links || {};
+    t(tpl + ': Elsewhere is derived from profile.links', !lk.github || foot.includes(lk.github));
+    t(tpl + ': the legal row survives', foot.includes('Built with') && foot.includes('class="foot"'));
+    t(tpl + ': external links are noopener', !/target="_blank"/.test(foot) || /rel="noopener noreferrer"/.test(foot));
+    t(tpl + ': three columns on desktop', /\.foot-grid\{[^}]*grid-template-columns:2fr 1fr 1fr/.test(css));
+    t(tpl + ': collapses to two, then one', css.includes('.foot-grid{grid-template-columns:1fr 1fr') && css.includes('@media (max-width:420px){.foot-grid{grid-template-columns:1fr}}'));
     t(tpl + ': icons are pinned and cannot shrink', /\.nav-i svg\{[^}]*flex:0 0 auto/.test(css));
     t(tpl + ': the icon stroke cannot clip', /\.nav-i svg\{[^}]*overflow:visible/.test(css));
     t(tpl + ': the icon size is explicit', /\.nav-i svg\{[^}]*width:22px/.test(css));

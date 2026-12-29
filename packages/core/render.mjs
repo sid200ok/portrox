@@ -160,7 +160,7 @@ export async function renderSite(siteDir, outDir) {
       + (o.heroCss ? '<style id="portrox-hero">' + o.heroCss + '</style>' : '')
       + '<style id="portrox-theme">:root{' + Object.entries(tok).map(function(e){ return '--' + e[0] + ':' + esc(e[1]); }).join(';') + '}</style>\n</head><body>\n'
       + '<a class="skip" href="#main">Skip to content</a>\n'
-      + '<nav class="nav"><div class="wrap nav-in"><a class="brand" href="' + B + 'index.html" aria-label="' + esc(name) + ' - home">' + brandMark + '</a>'
+      + '<nav class="nav" aria-label="Primary"><div class="wrap nav-in"><a class="brand" href="' + B + 'index.html" aria-label="' + esc(name) + ' - home">' + brandMark + '</a>'
       + '<div class="nav-links">' + tabs.join('') + '</div></div></nav>\n'
       + '<main id="main">' + o.body + '</main>\n'
       + '<footer><div class="wrap">'
