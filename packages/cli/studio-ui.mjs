@@ -920,6 +920,13 @@ function vSettings(){
   } else if(S.sub==='ai'){
     /* PORTROX_AI_TAB — one OpenAI-compatible client, NVIDIA by default. */
     var A=S.ai||{},st=A.status||{},cat=A.catalogue||[],ms=A.models||[],lim=A.limits||{};
+    // WORKING = the scan verdict INTERSECTED with the validated catalogue.
+    // selectModel refuses any id not in j.models; the scan lists LIVE, so offering
+    // a scanned id outside that set would make Apply refuse - a control that looks
+    // live and fails. Intersect, never widen.
+    var SC=A.scan||{},scWork=Array.isArray(SC.working)?SC.working:[];
+    var workOpts=ms.filter(function(m){return scWork.indexOf(m)>=0});
+    var wopts=workOpts.map(function(m){return '<option value="'+h(m)+'"'+(st.model===m?' selected':'')+'>'+h(m)+'</option>'}).join('');
     var pr=st.params||{};
     var mopts=ms.map(function(m){return '<option value="'+h(m)+'"'+(st.model===m?' selected':'')+'>'+h(m)+'</option>'}).join('');
     var groups={};cat.forEach(function(t){(groups[t.group]=groups[t.group]||[]).push(t)});
@@ -937,11 +944,17 @@ function vSettings(){
       +'<button class="btn" data-act="airefresh">Refresh</button>'
       +(st.configured?'<button class="btn danger" data-act="aiclear">Clear</button>':'')+'</div>'
       +(st.validated_at?'<p class="note">Validated '+h(st.validated_at)+' · '+st.model_count+' models</p>':'')
+      +'<div class="hr"></div><div class="row wrap"><button class="btn" data-act="aiscan">Scan which models this key can use</button></div>'
+      +'<p class="note">Listing is not availability. The scan probes each model with a 1-token request and records the verdict. It runs in the background and may take a long time - nothing waits on it. Progress advances when you press Refresh; there is no timer to leak.</p>'
+      +(SC.provider?'<p class="note">Probed '+SC.probed+' of '+SC.total+' · '+scWork.length+' working · '+(SC.scanning?'running':'settled')+(SC.error?' · '+h(SC.error):'')+'</p>':'')
       +(ms.length?'<div class="hr"></div><div class="grid g2"><div class="field"><label>Model</label><select class="inp" id="ai-model">'+mopts+'</select></div>'
         +'<div class="field"><label>Temperature ('+(lim.temperature||[0,2]).join('-')+')</label><input class="inp" id="ai-temp" value="'+h(pr.temperature)+'"></div>'
         +'<div class="field"><label>top_p ('+(lim.top_p||[0,1]).join('-')+')</label><input class="inp" id="ai-topp" value="'+h(pr.top_p)+'"></div>'
         +'<div class="field"><label>max_tokens ('+(lim.max_tokens||[1,8192]).join('-')+')</label><input class="inp" id="ai-max" value="'+h(pr.max_tokens)+'"></div></div>'
         +'<div class="row wrap"><button class="btn" data-act="aiselect">Apply model and parameters</button></div>'
+        +(SC.provider?'<div class="hr"></div><div class="field"><label>Working models ('+workOpts.length+' of '+ms.length+' verified)</label><select class="inp" id="ai-model-working">'+(wopts||'<option value="">none verified yet</option>')+'</select></div>'
+        +'<div class="row wrap"><button class="btn" data-act="aiapplyworking">Apply a working model</button></div>'
+        +'<p class="note">This list is the scan verdict intersected with the validated catalogue, so Apply cannot refuse it. Re-validate the key if the provider catalogue changed.</p>':'')
         +'<div class="hr"></div><div class="field"><label>Test prompt</label><input class="inp" id="ai-prompt" value="Reply with the single word: ready"></div>'
         +'<div class="row wrap"><button class="btn pri" data-act="aitest">Test chat</button></div>':'')
       +(A.chat?'<div class="field"><label>Reply ('+h(A.chat.model)+', '+A.chat.ms+'ms)</label><pre class="log" style="max-height:200px">'+h(A.chat.reply)+'</pre></div>':'')
@@ -1391,11 +1404,17 @@ function act(a,id,btn){
       .then(function(j){S.pay.route=j;render()}).catch(function(x){S.pay.err=x.message;S.pay.route=null;render()})}
   if(a==='payremove'){var id=btn.getAttribute('data-id');if(prompt('Type the provider id to REMOVE it:')!==id)return;
     return api('/api/pay/remove',{id:id,confirm:id}).then(function(j){S.pay.state=j;toast(id+' removed','info');render()}).catch(function(x){toast(x.message,'err')})}
-  if(a==='airefresh'){S.ai=S.ai||{};return api('/api/ai').then(function(j){S.ai=Object.assign(S.ai,j);S.ai.err='';render()}).catch(function(x){S.ai.err=x.message;render()})}
+  if(a==='airefresh'){S.ai=S.ai||{};return api('/api/ai').then(function(j){S.ai=Object.assign(S.ai,j);S.ai.err='';return api('/api/ai/models').then(function(r){S.ai.scan=r;render()}).catch(function(){render()})}).catch(function(x){S.ai.err=x.message;render()})}
   if(a==='aisave'){S.ai=S.ai||{};var k=$('ai-key').value;
     return api('/api/ai/save',{base_url:$('ai-url').value,api_key:k||undefined}).then(function(j){S.ai.status=j;$('ai-key').value='';toast('Provider saved','ok');return api('/api/ai').then(function(r){S.ai=Object.assign(S.ai,r);render()})}).catch(function(x){S.ai.err=x.message;render()})}
   if(a==='aivalidate'){S.ai=S.ai||{};S.ai.err='';
     return api('/api/ai/validate',{}).then(function(j){toast('Key valid - '+j.count+' models','ok');return api('/api/ai').then(function(r){S.ai=Object.assign(S.ai,r);render()})}).catch(function(x){S.ai.err=x.message;toast(x.message,'err');render()})}
+  if(a==='aiscan'){S.ai=S.ai||{};S.ai.err='';
+    return api('/api/ai/models/scan',{}).then(function(j){S.ai.scan=j;toast(j.joined?'Joined the running scan':'Scan started','info');return api('/api/ai/models').then(function(r){S.ai.scan=r;render()})}).catch(function(x){S.ai.err=x.message;toast(x.message,'err');render()})}
+  if(a==='aiapplyworking'){S.ai=S.ai||{};var w=$('ai-model-working');
+    if(!w||!w.value){toast('No verified model to apply','err');return}
+    return api('/api/ai/select',{model:w.value,params:{temperature:$('ai-temp').value,top_p:$('ai-topp').value,max_tokens:$('ai-max').value}})
+      .then(function(j){S.ai.status=j;toast('Working model applied','ok');render()}).catch(function(x){S.ai.err=x.message;toast(x.message,'err');render()})}
   if(a==='aiselect'){S.ai=S.ai||{};
     return api('/api/ai/select',{model:$('ai-model').value,params:{temperature:$('ai-temp').value,top_p:$('ai-topp').value,max_tokens:$('ai-max').value}})
       .then(function(j){S.ai.status=j;toast('Model applied','ok');render()}).catch(function(x){S.ai.err=x.message;render()})}

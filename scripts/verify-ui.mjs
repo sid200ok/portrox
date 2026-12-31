@@ -125,16 +125,28 @@ try {
   for (const id of ['pay-order','pay-cc','pay-cu']) {
     app.includes(id) ? ok('payment control ' + id) : fail('payment control ' + id + ' missing');
   }
-  for (const ep of ['/api/ai','/api/ai/save','/api/ai/validate','/api/ai/select','/api/ai/test','/api/ai/tasks','/api/ai/clear']) {
+  for (const ep of ['/api/ai','/api/ai/save','/api/ai/validate','/api/ai/select','/api/ai/test','/api/ai/tasks','/api/ai/clear','/api/ai/models','/api/ai/models/scan']) {
     app.includes(ep) ? ok('UI calls ' + ep) : fail('UI never calls ' + ep);
   }
-  for (const id of ['ai-url','ai-key','ai-model','ai-temp','ai-prompt']) {
+  for (const id of ['ai-url','ai-key','ai-model','ai-model-working','ai-temp','ai-prompt']) {
     app.includes(id) ? ok('AI control ' + id) : fail('AI control ' + id + ' missing');
   }
-  for (const act of ['aisave','aivalidate','aiselect','aitest','aitasks','aiclear']) {
+  for (const act of ['aisave','aivalidate','aiselect','aitest','aitasks','aiclear','aiscan','aiapplyworking']) {
     app.includes(act) ? ok('AI action ' + act) : fail('AI action ' + act + ' missing');
   }
   app.includes('type="password" id="ai-key"') ? ok('AI key field is masked') : fail('AI key field is not masked');
+  // The Working list must be an INTERSECTION, not the raw scan. selectModel refuses
+  // any id outside the validated catalogue, so a raw list would offer ids Apply
+  // rejects - a control that looks live and fails.
+  app.includes('ms.filter(function(m){return scWork.indexOf(m)>=0})')
+    ? ok('the working list is intersected with the validated catalogue')
+    : fail('the working list is not intersected - Apply could refuse it');
+  app.includes('id="ai-model-working"') && app.includes("data-act=\"aiapplyworking\"")
+    ? ok('the working select has its OWN Apply - not a dead control')
+    : fail('the working select has no Apply wired');
+  !/setInterval|setTimeout/.test(app.slice(app.indexOf("a==='aiscan'"), app.indexOf("a==='aiscan'")+700))
+    ? ok('the scan arms no timer - progress is read on Refresh')
+    : fail('the scan armed a timer');
   app.includes('/api/backup/run') ? ok('UI calls /api/backup/run') : fail('UI never calls /api/backup/run');
   app.includes('bk-key') ? fail('UI still renders the raw key in the DOM') : ok('UI never renders the raw key');
   app.includes('/api/backup/key/copy') ? ok('UI calls /api/backup/key/copy') : fail('UI never calls /api/backup/key/copy');
