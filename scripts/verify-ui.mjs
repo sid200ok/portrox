@@ -147,19 +147,35 @@ try {
     const wx = /var workOpts=([^;]+);/.exec(app);
     t3('the working-option expression exists', !!wx);
     if (wx) {
-      const fn = new Function('ms', 'scWork', 'return ' + wx[1]);
-      const got = fn(['alpha', 'beta'], ['beta', 'ghost']);
+      // GUARDED. new Function executes a regex-extracted span; a malformed
+      // capture or a new free variable THROWS, and this try has NO catch, so
+      // the gate died with a stack trace instead of naming what failed.
+      // Compute inside, assert outside, and make every assertion non-throwing.
+      let fn = null;
+      let got = null;
+      let emptyScan = null;
+      let emptyCat = null;
+      let ran = false;
+      let fault = '';
+      try {
+        fn = new Function('ms', 'scWork', 'return ' + wx[1]);
+        got = fn(['alpha', 'beta'], ['beta', 'ghost']);
+        emptyScan = fn(['alpha'], []);
+        emptyCat = fn([], ['beta']);
+        ran = true;
+      } catch (e) { fault = String(e && e.message || e); }
+      t3('the shipped expression RUNS', ran, fault);
       t3('working options are a SUBSET of the catalogue', Array.isArray(got) && got.length === 1 && got[0] === 'beta', JSON.stringify(got));
-      t3('an id outside the catalogue cannot reach Apply', !got.includes('ghost'));
-      t3('an empty scan yields no working options', fn(['alpha'], []).length === 0);
-      t3('an empty catalogue yields no working options', fn([], ['beta']).length === 0);
+      t3('an id outside the catalogue cannot reach Apply', Array.isArray(got) && !got.includes('ghost'));
+      t3('an empty scan yields no working options', Array.isArray(emptyScan) && emptyScan.length === 0);
+      t3('an empty catalogue yields no working options', Array.isArray(emptyCat) && emptyCat.length === 0);
     }
     t3('the working select exists', app.includes('id="ai-model-working"'));
     t3('the working select has its OWN Apply', app.includes('data-act="aiapplyworking"'));
     const ai = app.indexOf("a==='aiscan'");
     t3('the scan action exists BEFORE the timer window is measured', ai >= 0);
     if (ai >= 0) t3('the scan arms no timer', !/setInterval|setTimeout/.test(app.slice(ai, ai + 700)));
-    t3('the panel names usable and responded separately', app.includes('usable · ') && app.includes('responded · '));
+    t3('the panel names usable and probe-passing separately', app.includes('usable · ') && app.includes('pass the probe · '));
   }
   app.includes('/api/backup/run') ? ok('UI calls /api/backup/run') : fail('UI never calls /api/backup/run');
   app.includes('bk-key') ? fail('UI still renders the raw key in the DOM') : ok('UI never renders the raw key');
