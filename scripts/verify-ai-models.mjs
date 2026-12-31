@@ -1,0 +1,159 @@
+/**
+ * Listing is not availability. Prove the scan separates them, offline.
+ *   node scripts/verify-ai-models.mjs
+ *
+ * A LOCAL http server stands in for the provider. It deliberately ECHOES THE KEY
+ * in its refusal body, because a real provider can. A fake that never echoes it
+ * would make "the key is absent from the file" VACUOUS - the scrub would never be
+ * exercised. That is the positive control this gate exists for.
+ */
+import { createServer } from 'node:http';
+import { readFileSync, writeFileSync, rmSync, mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import * as AM from '../packages/cli/ai-models.mjs';
+import { pxHome } from '../packages/core/paths.mjs';
+
+let bad = 0;
+const ok = m => console.log('OK   ' + m);
+const fail = m => { bad++; console.log('FAIL ' + m); };
+const t = (l, c, d) => c ? ok(l) : fail(l + (d ? '  ' + d : ''));
+
+const IDS = ['zeta/works', 'alpha/works', 'beta/retired'];
+const KEY = 'sk-probe-DO-NOT-STORE-1234567890';
+const srv = createServer((req, res) => {
+  let body = '';
+  req.on('data', c => body += c);
+  req.on('end', () => {
+    if (req.url === '/models') {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      return res.end(JSON.stringify({ data: IDS.map(id => ({ id })) }));
+    }
+    if (req.url === '/chat/completions') {
+      const m = JSON.parse(body || '{}').model;
+      if (m === 'beta/retired') {
+        res.writeHead(404, { 'content-type': 'application/json' });
+        // ECHO THE KEY, as some providers do. The scrub must remove it.
+        return res.end(JSON.stringify({ error: { message: 'model not entitled for key ' + KEY } }));
+      }
+      // DELAY the completion so the window between "catalogue known" and
+      // "probing finished" is 250ms wide, not one microtask. Without this the
+      // assertion below would be a race.
+      setTimeout(() => {
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ choices: [{ message: { content: 'x' } }] }));
+      }, 250);
+      return;
+    }
+    res.writeHead(404); res.end('{}');
+  });
+});
+await new Promise(r => srv.listen(0, '127.0.0.1', r));
+const base = 'http://127.0.0.1:' + srv.address().port;
+const file = AM.scanPath();
+let prior = null; try { prior = readFileSync(file, 'utf8'); } catch {}
+
+try {
+  console.log('-- listing is not availability --');
+  const ids = await AM.listAll(base, KEY);
+  t('the catalogue lists all three', ids.length === 3, ids.join(', '));
+  const h = AM.startScan({ base, key: KEY, concurrency: 2 });
+  t('startScan returns a handle immediately', !!h && typeof h.cancel === 'function');
+  await h.finished;
+  const s = AM.summary();
+  t('all three were probed', s.probed === 3, String(s.probed));
+  t('TWO work', s.working.length === 2, s.working.join(', '));
+  t('ONE is refused', s.failed.length === 1 && s.failed[0].id === 'beta/retired');
+  t('the refusal keeps its reason', /404/.test(s.failed[0].error) && /entitled/.test(s.failed[0].error), s.failed[0].error);
+  t('the scan reports done', s.done === true);
+
+  console.log('\n-- POSITIVE CONTROL: the provider echoed the key --');
+  const raw = readFileSync(file, 'utf8');
+  t('the key is ABSENT from the file', !raw.includes(KEY));
+  t('the echo was redacted, not silently dropped', raw.includes('[redacted]'));
+  t('a fingerprint is stored instead', /^[a-f0-9]{12}$/.test(s.provider), s.provider);
+  t('the fingerprint changes with the key', AM.fp(base, KEY) !== AM.fp(base, KEY + 'x'));
+
+  console.log('\n-- all is the CATALOGUE, not the probed subset --');
+  t('all equals the catalogue', s.all.length === 3 && s.pending.length === 0, JSON.stringify(s.all));
+  // OBSERVABLE, not polled. At tick zero listing has not been SENT, so demanding
+  // a full catalogue there was impossible - my assertion, not a code defect.
+  // handle.listed resolves the moment the catalogue is known; completions are
+  // 250ms away, so probing is provably unfinished at that instant.
+  const h2 = AM.startScan({ base, key: KEY, resume: false });
+  // resume:false discards VERDICTS, not the catalogue. Defect #6's fix keeps the
+  // catalogue for the same provider so the All select never empties. Asserting it
+  // was EMPTY contradicted that fix. The property is the distinction between the
+  // two flags, and it is the useful one.
+  const z = AM.summary();
+  t('resume:false clears verdicts', z.probed === 0, String(z.probed));
+  t('resume:false KEEPS the catalogue', z.all.length === 3, JSON.stringify(z.all));
+  const listedIds = await h2.listed;
+  const early = AM.summary();
+  t('listed resolves with the whole catalogue', listedIds.length === 3, JSON.stringify(listedIds));
+  t('all is complete BEFORE probing finishes', early.all.length === 3, JSON.stringify(early.all));
+  t('probing is still unfinished at that moment', early.probed < 3, String(early.probed));
+  t('pending names what is not yet probed', early.pending.length + early.probed === 3);
+  h2.cancel(); await h2.finished;
+
+  // A RESUME must not blank the All select mid-scan.
+  const hR = AM.startScan({ base, key: KEY, resume: true });
+  t('a resumed scan KEEPS the catalogue at tick zero', AM.summary().all.length === 3, JSON.stringify(AM.summary().all));
+  hR.cancel(); await hR.finished;
+
+  console.log('\n-- a failed listing is NOT done --');
+  const dead = AM.startScan({ base: 'http://127.0.0.1:1', key: KEY, resume: false });
+  let rejected = false;
+  await dead.listed.then(() => {}, () => { rejected = true; });
+  t('a failed listing REJECTS listed, it does not hang', rejected);
+  await dead.finished;
+  const d = AM.summary();
+  t('done is FALSE when listing failed', d.done === false);
+  t('the error is recorded', d.error.length > 0, d.error);
+  t('no models are claimed', d.probed === 0 && d.all.length === 0);
+
+  console.log('\n-- resumable, and a stale verdict cannot linger --');
+  const h3 = AM.startScan({ base, key: KEY, resume: false }); await h3.finished;
+  const n3 = AM.summary().probed;
+  const h4 = AM.startScan({ base, key: KEY, resume: true }); await h4.finished;
+  t('a resumed scan keeps the verdicts', AM.summary().probed === n3);
+  const h5 = AM.startScan({ base, key: KEY + 'x', resume: true }); await h5.finished;
+  t('a DIFFERENT key invalidates the cache', AM.summary().provider !== s.provider);
+
+  console.log('\n-- cancellable --');
+  const h6 = AM.startScan({ base, key: KEY, resume: false });
+  h6.cancel(); await h6.finished;
+  t('a cancelled scan does not claim done', AM.summary().done === false);
+
+  console.log('\n-- transport is not a refusal --');
+  const v = await AM.probeOne('http://127.0.0.1:1', KEY, 'x', { timeoutMs: 500 });
+  t('a thrown fetch is marked transport', v.ok === false && v.transport === true, v.error);
+  t('the transport message cannot carry the key', !v.error.includes(KEY));
+
+  console.log('\n-- a corrupt file is treated as absent, not thrown --');
+  mkdirSync(pxHome(), { recursive: true, mode: 0o700 });
+  writeFileSync(file, '{"provider":"x"}');
+  t('readScan returns null for a shapeless file', AM.readScan() === null);
+  t('summary survives it', AM.summary().probed === 0);
+  writeFileSync(file, '{ truncated');
+  t('readScan returns null for unparseable JSON', AM.readScan() === null);
+  // The ARRAY check was not enough: summary() dereferences m.id unguarded.
+  for (const [label, body] of [
+    ['a null element', '{"models":[null]}'],
+    ['a non-string id', '{"models":[{"id":7}]}'],
+    ['an empty id', '{"models":[{"id":""}]}'],
+    ['a null catalogue entry', '{"models":[],"catalogue":[null]}']
+  ]) {
+    writeFileSync(file, body);
+    t('readScan rejects ' + label, AM.readScan() === null);
+    let threw = false;
+    try { AM.summary(); } catch { threw = true; }
+    t('summary survives ' + label, !threw);
+  }
+} catch (e) { fail('probe threw: ' + e.message); }
+finally {
+  srv.close();
+  if (prior !== null) { try { writeFileSync(file, prior); } catch {} }
+  else { try { rmSync(file); } catch {} }
+}
+console.log(bad === 0 ? '\nAI MODELS OK' : '\nAI MODELS BAD=' + bad);
+process.exit(bad === 0 ? 0 : 1);
