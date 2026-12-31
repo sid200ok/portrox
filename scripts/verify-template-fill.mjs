@@ -171,17 +171,36 @@ try {
     const pj2 = JSON.parse(readFileSync(join(dst, 'data', 'profile.json'), 'utf8'));
     const sj2 = JSON.parse(readFileSync(join(dst, 'site.json'), 'utf8'));
     const nv = sj2.nav || {};
+    // DERIVE from the owner's data, do not hard-code today's shape. The renderer
+    // omits the Elsewhere column when there are no links, so a fixed count of 2
+    // and a demanded Elsewhere label would FALSE-FAIL a working feature - the same
+    // mistake as 'no logo today', one turn later. Both branches must MEASURE.
+    const lk0 = pj2.links || {};
+    const anyLink = !!(lk0.github || lk0.linkedin || lk0.email || pj2.email);
+    const wantCols = anyLink ? 2 : 1;
     t(tpl + ': the footer has a brand column', foot.includes('class="foot-brand"'));
     t(tpl + ': the brand column names the owner', foot.includes('>' + pj2.full_name + '<'));
-    t(tpl + ': the footer has TWO link columns', (foot.match(/class="foot-col"/g) || []).length === 2);
-    t(tpl + ': both footer navs are labelled', foot.includes('aria-label="Pages"') && foot.includes('aria-label="Elsewhere"'));
+    t(tpl + ': the footer has the columns the data implies (' + wantCols + ')', (foot.match(/class="foot-col"/g) || []).length === wantCols);
+    t(tpl + ': the Pages nav is labelled', foot.includes('aria-label="Pages"'));
+    anyLink
+      ? t(tpl + ': the Elsewhere nav is labelled', foot.includes('aria-label="Elsewhere"'))
+      : t(tpl + ': with no links the Elsewhere nav is ABSENT', !foot.includes('aria-label="Elsewhere"'));
     t(tpl + ': the primary nav is labelled too', /<nav class="nav" aria-label="Primary"/.test(h));
     t(tpl + ': Pages lists Posts', foot.includes('posts.html'));
     t(tpl + ': Pages honours the nav flags', nv.services === false ? !foot.includes('services.html') : foot.includes('services.html'));
     const lk = pj2.links || {};
-    t(tpl + ': Elsewhere is derived from profile.links', !lk.github || foot.includes(lk.github));
+    // BOTH branches measure. 'absent OR present' asserted nothing when absent.
+    if (anyLink) {
+      const want = [lk.github, lk.linkedin, lk.email || pj2.email].filter(Boolean);
+      t(tpl + ': every profile link appears in Elsewhere', want.every(u => foot.includes(u)), want.filter(u => !foot.includes(u)).join(', '));
+    } else {
+      t(tpl + ': with no links there is no Elsewhere column', !foot.includes('class="foot-col" aria-label="Elsewhere"'));
+    }
     t(tpl + ': the legal row survives', foot.includes('Built with') && foot.includes('class="foot"'));
-    t(tpl + ': external links are noopener', !/target="_blank"/.test(foot) || /rel="noopener noreferrer"/.test(foot));
+    // PER ANCHOR, not one global regex. A single rel somewhere made this pass
+    // while another _blank anchor could lack it.
+    const blanks = [...foot.matchAll(/<a\b[^>]*target="_blank"[^>]*>/g)].map(m => m[0]);
+    t(tpl + ': EVERY _blank anchor is noopener noreferrer (' + blanks.length + ')', blanks.every(a => /rel="noopener noreferrer"/.test(a)));
     t(tpl + ': three columns on desktop', /\.foot-grid\{[^}]*grid-template-columns:2fr 1fr 1fr/.test(css));
     t(tpl + ': collapses to two, then one', css.includes('.foot-grid{grid-template-columns:1fr 1fr') && css.includes('@media (max-width:420px){.foot-grid{grid-template-columns:1fr}}'));
     t(tpl + ': icons are pinned and cannot shrink', /\.nav-i svg\{[^}]*flex:0 0 auto/.test(css));
