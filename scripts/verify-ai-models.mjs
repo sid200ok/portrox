@@ -123,6 +123,25 @@ try {
   await cf.finished;
   t('a failed listing frees the slot', AM.scanning() === false);
 
+  console.log('\n-- CANCEL does not free the slot until workers DRAIN --');
+  // Every other cancel test AWAITED finished, so the window never opened. cancel()
+  // flips state.cancelled at once while a worker is still awaiting its probe; that
+  // worker then writes the OLD state over a new scan's. Do NOT await here.
+  const d1 = AM.startScan({ base, key: KEY, resume: false });
+  await d1.listed;
+  d1.cancel();
+  t('scanning() is STILL true while workers drain', AM.scanning() === true);
+  const d2 = AM.startScan({ base, key: KEY, resume: false });
+  t('a request during the drain JOINS, it does not compete', d2 === d1);
+  await d1.finished;
+  t('the slot frees only after the drain', AM.scanning() === false);
+  const ds = AM.summary();
+  t('no competing writer left a partial verdict set', ds.probed <= 3 && ds.done === false);
+  const d3 = AM.startScan({ base, key: KEY, resume: false });
+  t('a fresh scan is allowed once drained', d3 !== d1);
+  await d3.finished;
+  t('the fresh scan completes all three', AM.summary().probed === 3, String(AM.summary().probed));
+
   console.log('\n-- a failed listing is NOT done --');
   const dead = AM.startScan({ base: 'http://127.0.0.1:1', key: KEY, resume: false });
   let rejected = false;

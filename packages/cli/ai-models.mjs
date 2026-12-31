@@ -112,7 +112,12 @@ export async function probeOne(base, key, id, { timeoutMs = 30000 } = {}) {
  */
 let live = null;
 /** True while a scan is dispatching. The route needs it to render progress. */
-export const scanning = () => !!(live && !live.state.done && !live.state.cancelled);
+// WORKERS IN FLIGHT, not "not cancelled". cancel() flips state.cancelled at
+// once, but a worker already awaiting a probe still writes the file when it
+// resolves. Freeing the slot then let a NEW scan start and the old worker
+// overwrite it - the very race single-flight exists to stop. live is cleared
+// only AFTER Promise.all(workers), so live !== null IS the drain barrier.
+export const scanning = () => live !== null;
 
 export function startScan({ base, key, concurrency = 4, resume = true, force = [] }) {
   // ONE scan at a time. Two live scans hold SEPARATE state objects and both
