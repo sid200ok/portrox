@@ -187,7 +187,19 @@ export function startScan({ base, key, concurrency = 4, resume = true, force = [
     writeScan(state);
     if (live === handle) live = null;
     return state;
-  })();
+  })().catch(e => {
+    // A THIRD exit. writeScan can throw - ENOSPC, EACCES, EROFS. Without this the
+    // slot locked FOREVER and `finished` rejected, contradicting the documented
+    // "never rejects". Record the fault, reject listed if it is still pending,
+    // free the slot, resolve.
+    state.error = scrub(e && e.message || e, key);
+    state.done = false;
+    state.updated = new Date().toISOString();
+    try { writeScan(state); } catch {}
+    try { rejectListed(e); } catch {}
+    if (live === handle) live = null;
+    return state;
+  });
   return handle;
 }
 

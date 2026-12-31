@@ -142,6 +142,27 @@ try {
   await d3.finished;
   t('the fresh scan completes all three', AM.summary().probed === 3, String(AM.summary().probed));
 
+  console.log('\n-- a WRITE failure is a third exit: the slot must still free --');
+  // Deterministic, not a race: listed resolves BEFORE any probe completes (the
+  // fake delays 250ms), so replacing the file with a DIRECTORY at that instant
+  // makes the next worker's renameSync throw inside the async body.
+  const w1 = AM.startScan({ base, key: KEY, resume: false });
+  await w1.listed;
+  rmSync(file, { force: true }); mkdirSync(file);
+  // wRejected, NOT rejected: that name is already declared in this try scope by
+  // the failed-listing block below. I inserted a block without checking the
+  // target's identifiers - the same collision as `const ab` and `readFileSync`.
+  let wRejected = false;
+  const ws = await w1.finished.then(v => v, () => { wRejected = true; return null; });
+  t('finished RESOLVES on a write failure, it does not reject', !wRejected && !!ws);
+  t('the slot frees on a write failure', AM.scanning() === false);
+  t('the fault is recorded, not swallowed', !!(ws && ws.error), ws && ws.error);
+  rmSync(file, { recursive: true, force: true });
+  const w2 = AM.startScan({ base, key: KEY, resume: false });
+  t('a new scan is allowed after a write failure', w2 !== w1);
+  await w2.finished;
+  t('and it completes', AM.summary().probed === 3, String(AM.summary().probed));
+
   console.log('\n-- a failed listing is NOT done --');
   const dead = AM.startScan({ base: 'http://127.0.0.1:1', key: KEY, resume: false });
   let rejected = false;
@@ -194,8 +215,12 @@ try {
 } catch (e) { fail('probe threw: ' + e.message); }
 finally {
   srv.close();
+  // ZERO RESIDUE. The write-failure case leaves a DIRECTORY at the scan path;
+  // writeFileSync onto a directory throws and the old catch{} swallowed it,
+  // leaving the directory behind. Remove whatever is there first - recursive
+  // handles a file or a directory - then restore the prior bytes if there were any.
+  try { rmSync(file, { recursive: true, force: true }); } catch {}
   if (prior !== null) { try { writeFileSync(file, prior); } catch {} }
-  else { try { rmSync(file); } catch {} }
 }
 console.log(bad === 0 ? '\nAI MODELS OK' : '\nAI MODELS BAD=' + bad);
 process.exit(bad === 0 ? 0 : 1);
