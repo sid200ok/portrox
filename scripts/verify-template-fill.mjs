@@ -162,7 +162,14 @@ try {
     lgLive
       ? t(tpl + ': a SET logo renders as an image', hasImg && h.includes('assets/media/' + lg))
       : t(tpl + ': with no live logo the TEXT mark renders', !hasImg && /<a class="brand"[^>]*>[^<]*<span>\.<\/span>/.test(h));
-    t(tpl + ': the brand mark is one or the other, never both', hasImg !== /<a class="brand"[^>]*>[A-Z]{2}<span>/.test(h));
+    // STRUCTURAL, not name-shaped. [A-Z]{2} hard-coded today's initials: a
+    // non-ASCII or one-character name would false-FAIL with no logo set. The
+    // property is image XOR visible text inside the brand, whatever the name.
+    const brandInner = (h.match(/<a class="brand"[^>]*>([\s\S]*?)<\/a>/) || [''])[1];
+    const brandImg = brandInner.includes('<img');
+    const brandText = brandInner.replace(/<[^>]*>/g, '').trim();
+    t(tpl + ': the brand mark is one or the other, never both', brandImg ? brandText === '' : brandText.length > 0);
+    t(tpl + ': the mark agrees with the live pointer', brandImg === lgLive);
     t(tpl + ': the logo is height-bound so any ratio fits', css.includes('.brand-logo{display:block;height:30px;width:auto'));
     // THE FOOTER WAS SHIPPED UNGUARDED. The only existing check was '<footer>
     // exists', written before the three-column footer. Assert the columns, the
