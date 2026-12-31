@@ -100,6 +100,29 @@ try {
   t('a resumed scan KEEPS the catalogue at tick zero', AM.summary().all.length === 3, JSON.stringify(AM.summary().all));
   hR.cancel(); await hR.finished;
 
+  console.log('\n-- ONE scan at a time: a second request JOINS --');
+  // Every other test awaited finished before starting the next, so a concurrent
+  // defect was invisible. Two live scans hold SEPARATE state objects and both
+  // write the file - last writer wins. A route makes this the normal case.
+  const c1 = AM.startScan({ base, key: KEY, resume: false });
+  t('the first scan is not marked joined', c1.joined === false);
+  t('scanning() reports true while it runs', AM.scanning() === true);
+  const c2 = AM.startScan({ base, key: KEY, resume: false });
+  t('a second request returns the SAME handle', c2 === c1);
+  t('and says it joined', c2.joined === true);
+  await c1.finished;
+  const cs = AM.summary();
+  t('no verdict was lost to a competing writer', cs.probed === 3, String(cs.probed));
+  t('the scan still reports done', cs.done === true);
+  t('scanning() is false once finished', AM.scanning() === false);
+  const c3 = AM.startScan({ base, key: KEY, resume: false });
+  t('a NEW scan is allowed after the slot frees', c3 !== c1 && c3.joined === false);
+  c3.cancel(); await c3.finished;
+  // A FAILED listing must free the slot too, or the store locks forever.
+  const cf = AM.startScan({ base: 'http://127.0.0.1:1', key: KEY, resume: false });
+  await cf.finished;
+  t('a failed listing frees the slot', AM.scanning() === false);
+
   console.log('\n-- a failed listing is NOT done --');
   const dead = AM.startScan({ base: 'http://127.0.0.1:1', key: KEY, resume: false });
   let rejected = false;

@@ -110,7 +110,16 @@ export async function probeOne(base, key, id, { timeoutMs = 30000 } = {}) {
  *   handle.finished -> resolves with the final state, never rejects
  *   handle.cancel() -> stops dispatching new probes
  */
+let live = null;
+/** True while a scan is dispatching. The route needs it to render progress. */
+export const scanning = () => !!(live && !live.state.done && !live.state.cancelled);
+
 export function startScan({ base, key, concurrency = 4, resume = true, force = [] }) {
+  // ONE scan at a time. Two live scans hold SEPARATE state objects and both
+  // write the same file: last writer wins, verdicts vanish, done flips falsely.
+  // A route makes this NORMAL - Rescan twice, or auto-start while one runs.
+  // Join the running scan and SAY it joined; cancel() first to restart.
+  if (scanning()) { live.joined = true; return live; }
   const provider = fp(base, key);
   const prev = readScan();
   const same = !!(prev && prev.provider === provider);
@@ -129,8 +138,9 @@ export function startScan({ base, key, concurrency = 4, resume = true, force = [
   let resolveListed, rejectListed;
   const listed = new Promise((res, rej) => { resolveListed = res; rejectListed = rej; });
   listed.catch(() => {});   // a caller that ignores it must not crash the daemon
-  const handle = { state, listed, cancel() { state.cancelled = true; }, finished: null };
+  const handle = { state, joined: false, listed, cancel() { state.cancelled = true; }, finished: null };
   writeScan(state);
+  live = handle;
 
   handle.finished = (async () => {
     let ids;
@@ -143,6 +153,7 @@ export function startScan({ base, key, concurrency = 4, resume = true, force = [
       state.updated = new Date().toISOString();
       writeScan(state);
       rejectListed(e);
+      if (live === handle) live = null;
       return state;
     }
     state.catalogue = ids.slice();
@@ -169,6 +180,7 @@ export function startScan({ base, key, concurrency = 4, resume = true, force = [
     state.done = !state.cancelled && state.models.length >= ids.length;
     state.updated = new Date().toISOString();
     writeScan(state);
+    if (live === handle) live = null;
     return state;
   })();
   return handle;
