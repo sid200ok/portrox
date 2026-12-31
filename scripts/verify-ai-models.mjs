@@ -8,10 +8,10 @@
  * exercised. That is the positive control this gate exists for.
  */
 import { createServer } from 'node:http';
-import { readFileSync, writeFileSync, rmSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, rmSync, mkdirSync, mkdtempSync } from 'node:fs';
 import { join } from 'node:path';
 import * as AM from '../packages/cli/ai-models.mjs';
-import { pxHome } from '../packages/core/paths.mjs';
+import { pxHome, pxTmp } from '../packages/core/paths.mjs';
 
 let bad = 0;
 const ok = m => console.log('OK   ' + m);
@@ -49,7 +49,21 @@ const srv = createServer((req, res) => {
 });
 await new Promise(r => srv.listen(0, '127.0.0.1', r));
 const base = 'http://127.0.0.1:' + srv.address().port;
+// SANDBOX, not the live store. This gate replaces the scan file with a DIRECTORY
+// to force a write failure; doing that to .portrox/ai-models.json would corrupt a
+// scan the daemon is running. verify-auth and verify-cli sandbox; this did not.
+// pxHome() is read at CALL time, so setting PORTROX_HOME here redirects scanPath.
+// The assertion below FAILS LOUDLY if pxHome memoises - measured, not assumed.
+mkdirSync(pxTmp(), { recursive: true, mode: 0o700 });
+const BOX = mkdtempSync(join(pxTmp(), 'px-aimstore-'));
+const PREV_HOME = process.env.PORTROX_HOME;
+process.env.PORTROX_HOME = BOX;
 const file = AM.scanPath();
+if (!file.startsWith(BOX)) {
+  console.log('FAIL isolation: scanPath escaped the sandbox: ' + file);
+  console.log('\nAI MODELS BAD=1 (no store was touched)');
+  process.exit(1);
+}
 let prior = null; try { prior = readFileSync(file, 'utf8'); } catch {}
 
 try {
@@ -215,12 +229,10 @@ try {
 } catch (e) { fail('probe threw: ' + e.message); }
 finally {
   srv.close();
-  // ZERO RESIDUE. The write-failure case leaves a DIRECTORY at the scan path;
-  // writeFileSync onto a directory throws and the old catch{} swallowed it,
-  // leaving the directory behind. Remove whatever is there first - recursive
-  // handles a file or a directory - then restore the prior bytes if there were any.
-  try { rmSync(file, { recursive: true, force: true }); } catch {}
-  if (prior !== null) { try { writeFileSync(file, prior); } catch {} }
+  // The whole store is a sandbox now, so removing it IS zero residue - no bytes
+  // to restore and nothing of the owner's was ever at risk.
+  try { rmSync(BOX, { recursive: true, force: true }); } catch {}
+  if (PREV_HOME === undefined) delete process.env.PORTROX_HOME; else process.env.PORTROX_HOME = PREV_HOME;
 }
 console.log(bad === 0 ? '\nAI MODELS OK' : '\nAI MODELS BAD=' + bad);
 process.exit(bad === 0 ? 0 : 1);
