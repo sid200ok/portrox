@@ -13,6 +13,7 @@ import { join } from 'node:path';
 import { homedir } from 'node:os';
 import { createHash } from 'node:crypto';
 import { pxHome } from '../core/paths.mjs';
+import * as AM from './ai-models.mjs';
 
 const HOME = pxHome();
 const P = join(HOME, 'ai-provider.json');
@@ -166,6 +167,31 @@ export function setTasks(ids) {
   const j = read(); j.tasks = [...new Set(list)]; write(j);
   return { tasks: j.tasks, catalogue: TASKS };
 }
+
+/**
+ * Which models this key can actually USE. The scan lives HERE, not in the daemon,
+ * because read() is private and `status never leaks the key` is a gated property.
+ * Adding a key-returning export would widen exactly the surface that gate protects.
+ * The key is passed straight to the store and never returned, logged or written.
+ */
+export function scanModels({ resume = true, force = [], concurrency = 4 } = {}) {
+  const j = read();
+  if (!j.api_key) throw new AIError('no API key - save one first', 409);
+  const h = AM.startScan({
+    base: checkUrl(j.base_url || DEFAULT_BASE), key: j.api_key,
+    resume: resume !== false, force: Array.isArray(force) ? force.map(String) : [],
+    concurrency: Number(concurrency) || 4
+  });
+  // ACCEPTED, not STARTED. summary() already returns `started` as an ISO
+  // timestamp, and the spread came last - it overwrote the boolean silently.
+  // Two meanings for one key. The timestamp is the useful one; the wrapper's
+  // acknowledgement gets its own name.
+  return { accepted: true, joined: h.joined === true, ...AM.summary() };
+}
+/** Progress for the UI. Fingerprint only - never the key. */
+export function scanStatus() { return { scanning: AM.scanning(), ...AM.summary() }; }
+/** Awaitable completion, so a caller (or a gate) never has to poll. */
+export const scanSettled = () => AM.scanFinished();
 
 export function clearProvider(confirm) {
   if (confirm !== 'CLEAR') throw new AIError('confirmation must equal CLEAR', 403);

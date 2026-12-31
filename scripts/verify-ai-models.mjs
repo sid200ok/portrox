@@ -206,6 +206,52 @@ try {
   t('a thrown fetch is marked transport', v.ok === false && v.transport === true, v.error);
   t('the transport message cannot carry the key', !v.error.includes(KEY));
 
+  console.log('\n-- the scan is REACHABLE, and the key never leaves its module --');
+  // DYNAMIC import, AFTER PORTROX_HOME is set. ai-provider computes HOME at MODULE
+  // LOAD, so a static import would write the REAL ai-provider.json. Measured, not
+  // assumed: the assertion below fails loudly if it escaped.
+  const AP = await import('../packages/cli/ai-provider.mjs');
+  t('scanModels refuses without a key', (() => { try { AP.scanModels(); return false; } catch (e) { return e.code === 409; } })());
+  AP.saveProvider({ base_url: base, api_key: KEY });
+  const started = AP.scanModels({ resume: false });
+  t('scanModels acknowledges immediately', started.accepted === true);
+  t('the summary is catalogue-shaped', Array.isArray(started.all) && Array.isArray(started.working));
+  t('started stays the TIMESTAMP, not a boolean', typeof started.started === 'string' && !Number.isNaN(Date.parse(started.started)), String(started.started));
+  t('the start response NEVER carries the key', !JSON.stringify(started).includes(KEY));
+  await AP.scanSettled();
+  const st = AP.scanStatus();
+  t('scanStatus separates working from listed', st.all.length === 3 && st.working.length === 2, JSON.stringify(st.working));
+  t('scanStatus NEVER carries the key', !JSON.stringify(st).includes(KEY));
+  t('scanStatus reports the fingerprint, not the secret', /^[a-f0-9]{12}$/.test(st.provider), st.provider);
+  // JOIN must be tested WHILE a scan is live. The old version awaited settle
+  // first, so nothing was scanning and a fresh start was CORRECT - the label was
+  // wrong, not the code. Do not await between the two calls.
+  const j1 = AP.scanModels({ resume: false });
+  t('the first call is not a join', j1.joined === false);
+  const j2 = AP.scanModels({ resume: false });
+  t('a second call while live JOINS', j2.joined === true);
+  t('and it is still one scan', AP.scanStatus().scanning === true);
+  await AP.scanSettled();
+  t('nothing is scanning once settled', AP.scanStatus().scanning === false);
+  t('the joined scan still probed all three', AP.scanStatus().probed === 3, String(AP.scanStatus().probed));
+
+  {
+    const dm = readFileSync(join(process.cwd(), 'packages/cli/studio-daemon.mjs'), 'utf8');
+    const post = dm.indexOf("'/api/ai/models/scan'");
+    t('the scan route exists', post > 0);
+    t('it sits after the CSRF guard', post > dm.indexOf("x-portrox-token"));
+    t('it sits after the POST session guard', post > dm.indexOf("if (!sess) return json(401"));
+    const get = dm.indexOf("'/api/ai/models'");
+    t('the progress route exists', get > 0);
+    t('it sits after the GET session guard', get > dm.lastIndexOf("if (!sess) return json(401"));
+    t('no dead cancel stub shipped', !dm.includes("'/api/ai/models/cancel'"));
+    const st2 = JSON.parse(readFileSync(join(process.cwd(), '.portrox', 'state.json'), 'utf8'));
+    const r1 = await fetch('http://127.0.0.1:' + st2.port + '/api/ai/models/scan', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+    t('POST scan without a session is refused (' + r1.status + ')', r1.status === 401 || r1.status === 403);
+    const r2 = await fetch('http://127.0.0.1:' + st2.port + '/api/ai/models');
+    t('GET models without a session is refused (' + r2.status + ')', r2.status === 401);
+  }
+
   console.log('\n-- a corrupt file is treated as absent, not thrown --');
   mkdirSync(pxHome(), { recursive: true, mode: 0o700 });
   writeFileSync(file, '{"provider":"x"}');

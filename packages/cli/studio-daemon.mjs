@@ -516,6 +516,13 @@ const server = createServer(async (req, res) => {
       if (p === '/api/ai/clear') {
         try { return json(200, AI.clearProvider(String(b.confirm || ''))); } catch (e) { return json(e.code || 400, { error: redact(e.message) }); }
       }
+      // The scan store was proven offline and NOTHING CALLED IT. Non-blocking: it
+      // returns immediately and the UI reads /api/ai/models as verdicts land. Same
+      // guarded POST block as every write: CSRF, Origin, session.
+      if (p === '/api/ai/models/scan') {
+        try { return json(200, AI.scanModels({ resume: b.resume !== false, force: b.force, concurrency: b.concurrency })); }
+        catch (e) { return json(e.code || 400, { error: redact(e.message) }); }
+      }
 
       if (p === '/api/backup/run') {
         try { return json(200, await BR.runBackup(REPO, { replace: b.replace === true })); }
@@ -686,6 +693,8 @@ const server = createServer(async (req, res) => {
         catch (e) { return json(e.code || 400, { error: redact(e.message) }); }
       }
       if (u.pathname === '/api/ai') return json(200, { status: AI.status(), models: AI.models(), catalogue: AI.TASKS, limits: AI.PARAM_LIMITS });
+      // AFTER the session guard, never beside /api/health which is public.
+      if (u.pathname === '/api/ai/models') return json(200, AI.scanStatus());
       if (u.pathname === '/api/backup/key') return json(200, BK.status());
       const iw = u.pathname.match(/^\/api\/intro\/([^/]+)$/);
       if (iw) {

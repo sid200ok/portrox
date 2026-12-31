@@ -118,6 +118,8 @@ let live = null;
 // overwrite it - the very race single-flight exists to stop. live is cleared
 // only AFTER Promise.all(workers), so live !== null IS the drain barrier.
 export const scanning = () => live !== null;
+/** The running scan's completion, or an already-settled promise. Awaitable, not polled. */
+export const scanFinished = () => (live ? live.finished : Promise.resolve(null));
 
 export function startScan({ base, key, concurrency = 4, resume = true, force = [] }) {
   // ONE scan at a time. Two live scans hold SEPARATE state objects and both
