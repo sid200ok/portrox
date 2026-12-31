@@ -946,7 +946,7 @@ function vSettings(){
       +(st.validated_at?'<p class="note">Validated '+h(st.validated_at)+' · '+st.model_count+' models</p>':'')
       +'<div class="hr"></div><div class="row wrap"><button class="btn" data-act="aiscan">Scan which models this key can use</button></div>'
       +'<p class="note">Listing is not availability. The scan probes each model with a 1-token request and records the verdict. It runs in the background and may take a long time - nothing waits on it. Progress advances when you press Refresh; there is no timer to leak.</p>'
-      +(SC.provider?'<p class="note">Probed '+SC.probed+' of '+SC.total+' · '+scWork.length+' working · '+(SC.scanning?'running':'settled')+(SC.error?' · '+h(SC.error):'')+'</p>':'')
+      +(SC.provider?'<p class="note">Probed '+SC.probed+' of '+SC.total+' · '+workOpts.length+' usable · '+scWork.length+' responded · '+(SC.scanning?'running':'settled')+(SC.error?' · '+h(SC.error):'')+'</p>':'')
       +(ms.length?'<div class="hr"></div><div class="grid g2"><div class="field"><label>Model</label><select class="inp" id="ai-model">'+mopts+'</select></div>'
         +'<div class="field"><label>Temperature ('+(lim.temperature||[0,2]).join('-')+')</label><input class="inp" id="ai-temp" value="'+h(pr.temperature)+'"></div>'
         +'<div class="field"><label>top_p ('+(lim.top_p||[0,1]).join('-')+')</label><input class="inp" id="ai-topp" value="'+h(pr.top_p)+'"></div>'

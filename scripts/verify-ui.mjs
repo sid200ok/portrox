@@ -138,15 +138,29 @@ try {
   // The Working list must be an INTERSECTION, not the raw scan. selectModel refuses
   // any id outside the validated catalogue, so a raw list would offer ids Apply
   // rejects - a control that looks live and fails.
-  app.includes('ms.filter(function(m){return scWork.indexOf(m)>=0})')
-    ? ok('the working list is intersected with the validated catalogue')
-    : fail('the working list is not intersected - Apply could refuse it');
-  app.includes('id="ai-model-working"') && app.includes("data-act=\"aiapplyworking\"")
-    ? ok('the working select has its OWN Apply - not a dead control')
-    : fail('the working select has no Apply wired');
-  !/setInterval|setTimeout/.test(app.slice(app.indexOf("a==='aiscan'"), app.indexOf("a==='aiscan'")+700))
-    ? ok('the scan arms no timer - progress is read on Refresh')
-    : fail('the scan armed a timer');
+  // MEASURED, not string-matched, and never vacuous. The old version matched my
+  // exact formatting (a reformat would fail a working feature) and its timer check
+  // sliced from indexOf === -1, which is EMPTY, so it passed when the action was
+  // absent. Extract the shipped expression and RUN it against hostile data.
+  {
+    const t3 = (l, c, d) => c ? ok(l) : fail(l + (d ? '  ' + d : ''));
+    const wx = /var workOpts=([^;]+);/.exec(app);
+    t3('the working-option expression exists', !!wx);
+    if (wx) {
+      const fn = new Function('ms', 'scWork', 'return ' + wx[1]);
+      const got = fn(['alpha', 'beta'], ['beta', 'ghost']);
+      t3('working options are a SUBSET of the catalogue', Array.isArray(got) && got.length === 1 && got[0] === 'beta', JSON.stringify(got));
+      t3('an id outside the catalogue cannot reach Apply', !got.includes('ghost'));
+      t3('an empty scan yields no working options', fn(['alpha'], []).length === 0);
+      t3('an empty catalogue yields no working options', fn([], ['beta']).length === 0);
+    }
+    t3('the working select exists', app.includes('id="ai-model-working"'));
+    t3('the working select has its OWN Apply', app.includes('data-act="aiapplyworking"'));
+    const ai = app.indexOf("a==='aiscan'");
+    t3('the scan action exists BEFORE the timer window is measured', ai >= 0);
+    if (ai >= 0) t3('the scan arms no timer', !/setInterval|setTimeout/.test(app.slice(ai, ai + 700)));
+    t3('the panel names usable and responded separately', app.includes('usable · ') && app.includes('responded · '));
+  }
   app.includes('/api/backup/run') ? ok('UI calls /api/backup/run') : fail('UI never calls /api/backup/run');
   app.includes('bk-key') ? fail('UI still renders the raw key in the DOM') : ok('UI never renders the raw key');
   app.includes('/api/backup/key/copy') ? ok('UI calls /api/backup/key/copy') : fail('UI never calls /api/backup/key/copy');
