@@ -44,6 +44,10 @@ img{max-width:100%;display:block}
 .hero-bg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}
 .hero-bg::after{content:"";position:absolute;inset:0;z-index:1;background:color-mix(in srgb, var(--bg) 74%, transparent)}
 .hero>.wrap{position:relative;z-index:2}
+/* MOTION OFF MUST NOT MEAN CONTENT OFF. Every layer rests at opacity:0 and only
+   the animation raises it, so the global reduced-motion rule left the hero with
+   NO background at all. Pin the first layer visible. Same fix in bg-layers.mjs. */
+@media (prefers-reduced-motion:reduce){.hero-bg img:first-child{opacity:1}}
 .pill{display:inline-flex;align-items:center;gap:8px;padding:5px 13px;border-radius:999px;background:color-mix(in srgb, var(--acc) 8%, transparent);border:1px solid color-mix(in srgb, var(--acc) 27%, transparent);color:var(--acc);font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
 .pill i{width:7px;height:7px;border-radius:50%;background:var(--ok);display:inline-block}
 h1{font-size:clamp(2.3rem,5.6vw,4rem);line-height:1.06;letter-spacing:-.03em;margin:18px 0 12px;color:var(--fg);font-weight:800}

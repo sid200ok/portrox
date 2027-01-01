@@ -3,6 +3,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, statSy
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { heroLayers } from './hero-bg.mjs';
+import { bgAll } from './bg-layers.mjs';
 const CORE = dirname(fileURLToPath(import.meta.url));
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -63,6 +64,7 @@ export async function renderSite(siteDir, outDir) {
   const cfg = j(join(siteDir,'site.json'), {});
   const rawBase = String((cfg.pages && cfg.pages.base_path) || '').replace(/\/$/,'');
   const B = rawBase === '' ? './' : rawBase + '/';   // project mode MUST prefix assets
+  const bg = bgAll(siteDir, cfg.theme || {}, B);
   const profile = j(join(siteDir,'data/profile.json'), {});
   const exp = j(join(siteDir,'data/experience.json'), []);
   const proj = j(join(siteDir,'data/projects.json'), []);
@@ -158,12 +160,13 @@ export async function renderSite(siteDir, outDir) {
       + '<meta name="twitter:card" content="' + (cfg.seo && cfg.seo.og_image ? 'summary_large_image' : 'summary') + '"><meta name="generator" content="Portrox">\n'
       + '<link rel="stylesheet" href="' + B + 'assets/portrox.css">\n'
       + (o.heroCss ? '<style id="portrox-hero">' + o.heroCss + '</style>' : '')
-      + '<style id="portrox-theme">:root{' + Object.entries(tok).map(function(e){ return '--' + e[0] + ':' + esc(e[1]); }).join(';') + '}</style>\n</head><body>\n'
+      + (bg.css ? '<style id="portrox-bg">' + bg.css + '</style>' : '')
+      + '<style id="portrox-theme">:root{' + Object.entries(tok).map(function(e){ return '--' + e[0] + ':' + esc(e[1]); }).join(';') + '}</style>\n</head><body>\n' + bg.targets.body.html
       + '<a class="skip" href="#main">Skip to content</a>\n'
-      + '<nav class="nav" aria-label="Primary"><div class="wrap nav-in"><a class="brand" href="' + B + 'index.html" aria-label="' + esc(name) + ' - home">' + brandMark + '</a>'
+      + '<nav class="nav" aria-label="Primary">' + bg.targets.nav.html + '<div class="wrap nav-in"><a class="brand" href="' + B + 'index.html" aria-label="' + esc(name) + ' - home">' + brandMark + '</a>'
       + '<div class="nav-links">' + tabs.join('') + '</div></div></nav>\n'
       + '<main id="main">' + o.body + '</main>\n'
-      + '<footer><div class="wrap">'
+      + '<footer>' + bg.targets.footer.html + '<div class="wrap">'
       + '<div class="foot-grid">'
       + '<div class="foot-brand"><b>' + esc(name) + '</b>'
       + (profile.headline ? '<p>' + esc(String(profile.headline)) + '</p>' : '')
@@ -201,7 +204,7 @@ export async function renderSite(siteDir, outDir) {
   let pay = [];
   try { const CO = await import('../cli/checkout.mjs'); pay = CO.publicOptions(); } catch {}
   const payPanel = pay.length
-    ? '<div class="card" style="margin-top:18px"><h3>Payment</h3>'
+    ? '<div class="card" style="margin-top:18px">' + bg.targets.card.html + '<h3>Payment</h3>'
       + pay.map(o => {
           if (o.kind === 'manual') return '<p><b>' + esc(o.label) + '</b><br>' + esc(o.payee_name)
             + (o.upi_id ? ' &middot; UPI <code>' + esc(o.upi_id) + '</code>' : '')
@@ -237,7 +240,7 @@ export async function renderSite(siteDir, outDir) {
       media = '<div class="tl-media tl-video"><span class="pill acc">' + esc(po.provider) + '</span>'
         + '<a class="btn btn-g" href="' + esc(href) + '" rel="noopener noreferrer" target="_blank">Watch</a></div>';
     }
-    return '<article class="tl-post">' + head + words + media + '</article>';
+    return '<article class="tl-post">' + bg.targets.tlpost.html + head + words + media + '</article>';
   }).join('');
 
   // The live window. Interval is user-settable via flags, clamped, default 10s.
@@ -264,7 +267,7 @@ export async function renderSite(siteDir, outDir) {
   // not leak to visitors. With no posts the intro spans the full width and the
   // window appears when the first post exists. The owner hint lives in the Studio.
   const postWin = posts.length
-    ? '<aside class="postwin" id="postwin" data-seconds="' + postSecs + '" aria-label="Latest posts">'
+    ? '<aside class="postwin" id="postwin" data-seconds="' + postSecs + '" aria-label="Latest posts">' + bg.targets.postwin.html
       + '<div class="poststage">' + postSlides + '</div>'
       + '<div class="postbar">'
       + posts.map((po, k) => '<button class="postdot' + (k === 0 ? ' is-on' : '') + '" type="button" aria-label="Post ' + (k + 1) + '"></button>').join('')
@@ -285,12 +288,12 @@ export async function renderSite(siteDir, outDir) {
       + '<a class="btn btn-g" href="' + B + 'about.html">About me</a></div></div>'
       + postWin
       + '</div></section>'
-      + (proj.length ? '<section class="alt"><div class="wrap"><h2>Selected work</h2><div class="grid g3">'
-        + proj.slice(0,6).map(p => '<article class="card"><h3>' + esc(p.title) + '</h3><p>' + esc(p.summary) + '</p>'
+      + (proj.length ? '<section class="alt">' + bg.targets.alt.html + '<div class="wrap"><h2>Selected work</h2><div class="grid g3">'
+        + proj.slice(0,6).map(p => '<article class="card">' + bg.targets.card.html + '<h3>' + esc(p.title) + '</h3><p>' + esc(p.summary) + '</p>'
           + '<div class="tags">' + (p.stack||[]).map(t => '<span class="tag">' + esc(t) + '</span>').join('') + '</div>'
           + (p.url ? '<p style="margin:14px 0 0"><a href="' + esc(p.url) + '" rel="noopener noreferrer" target="_blank">' + svg('ext',15) + ' View</a></p>' : '')
           + '</article>').join('') + '</div></div></section>' : '')
-      + '<section id="contact"><div class="wrap" style="max-width:720px"><h2>Get in touch</h2><div class="card">'
+      + '<section id="contact"><div class="wrap" style="max-width:720px"><h2>Get in touch</h2><div class="card">' + bg.targets.card.html + ''
       + '<form id="contact-form" novalidate>'
       + '<label class="field"><span>Name</span><input name="full_name" required maxlength="120" autocomplete="name"></label>'
       + '<label class="field"><span>Email</span><input name="email" type="email" required maxlength="254" autocomplete="email"></label>'
@@ -333,7 +336,7 @@ export async function renderSite(siteDir, outDir) {
         + ((e.stack||[]).length ? '<div class="tags" style="margin-top:9px">' + e.stack.map(t => '<span class="tag">' + esc(t) + '</span>').join('') + '</div>' : '')
         + '</article>').join('') + '</div>' : '')
       + (proj.length ? '<h2 style="margin-top:44px">Portfolio</h2><div class="grid g3">' + proj.map(p =>
-        '<article class="card"><h3>' + esc(p.title) + '</h3><p>' + esc(p.summary) + '</p>'
+        '<article class="card">' + bg.targets.card.html + '<h3>' + esc(p.title) + '</h3><p>' + esc(p.summary) + '</p>'
         + '<div class="tags">' + (p.stack||[]).map(t => '<span class="tag">' + esc(t) + '</span>').join('') + '</div>'
         + (p.url ? '<p style="margin:14px 0 0"><a href="' + esc(p.url) + '" rel="noopener noreferrer" target="_blank">' + svg('ext',15) + ' Open</a></p>' : '')
         + '</article>').join('') + '</div>' : '')
@@ -341,7 +344,7 @@ export async function renderSite(siteDir, outDir) {
 
   pages['services.html'] = layout({ title:'Services — ' + name, desc: servicesDesc(), active:'services',
     body:'<section><div class="wrap"><h2>Services</h2>'
-      + (svc.length ? '<div class="grid g3">' + svc.map(s => '<article class="card"><h3>' + esc(s.title) + '</h3><p>' + esc(s.description) + '</p>'
+      + (svc.length ? '<div class="grid g3">' + svc.map(s => '<article class="card">' + bg.targets.card.html + '<h3>' + esc(s.title) + '</h3><p>' + esc(s.description) + '</p>'
         + (s.price ? '<p class="rate" style="margin:0 0 12px">' + esc(s.price) + '</p>' : '')
         + ((s.deliverables||[]).length ? '<ul style="color:var(--dim);font-size:14px;padding-left:20px;margin:0 0 14px">' + s.deliverables.map(d => '<li>' + esc(d) + '</li>').join('') + '</ul>' : '')
         + (s.payment_url ? '<a class="btn btn-p" href="' + esc(s.payment_url) + '" rel="noopener noreferrer" target="_blank">Buy / Enquire</a>' : '<a class="btn btn-g" href="' + B + 'book.html">Discuss</a>')
@@ -350,7 +353,7 @@ export async function renderSite(siteDir, outDir) {
 
   const weekly = avail.weekly || [];
   pages['book.html'] = layout({ title:'Book — ' + name, desc: bookDesc(), active:'book',
-    body:'<section><div class="wrap" style="max-width:760px"><h2>Book an appointment</h2><div class="card">'
+    body:'<section><div class="wrap" style="max-width:760px"><h2>Book an appointment</h2><div class="card">' + bg.targets.card.html + ''
       + '<p class="org">' + esc(avail.duration_minutes || 30) + ' minutes · ' + esc(avail.timezone || 'UTC') + ' · ' + (cfg.flags && cfg.flags.paid_booking ? 'Paid booking' : 'Free booking') + '</p>'
       + (weekly.length ? '<h3>Weekly availability</h3><div class="slots" style="margin-bottom:18px">' + weekly.map(w => '<span class="slot">' + esc(w.day) + ' ' + esc(w.from) + '–' + esc(w.to) + '</span>').join('') + '</div>' : '<p class="note">Availability not configured yet.</p>')
       + '<form id="book-form" novalidate>'
@@ -361,7 +364,7 @@ export async function renderSite(siteDir, outDir) {
       + '<input class="hp" name="honeypot" tabindex="-1" autocomplete="off" aria-hidden="true">'
       + '<button class="btn btn-p" type="submit" style="width:100%">' + svg('cal') + ' Request booking</button>'
       + '<p class="status" data-status role="status" aria-live="polite"></p></form></div>'
-      + '<div class="card" id="pay-ref" hidden style="margin-top:18px"><h3>Send your payment reference</h3>'
+      + '<div class="card" id="pay-ref" hidden style="margin-top:18px">' + bg.targets.card.html + '<h3>Send your payment reference</h3>'
       + '<p class="note">Already paid? Paste the transaction reference. The owner verifies it and confirms your booking.</p>'
       + '<label class="field"><span>Reference</span><input id="pay-ref-val" maxlength="120" autocomplete="off"></label>'
       + '<button class="btn btn-p" type="button" id="pay-ref-send">Send reference</button>'
@@ -371,7 +374,7 @@ export async function renderSite(siteDir, outDir) {
 
   if (nav.client_auth === true) {
     pages['login.html'] = layout({ title:'Client login — ' + name, desc:'Client portal', active:'login',
-      body:'<section><div class="wrap" style="max-width:460px"><h2>Client portal</h2><div class="card"><p class="note">Client authentication is enabled for this site. Supabase Auth wiring lands in Phase 3, scoped to <code>site_id</code>.</p></div></div></section>' });
+      body:'<section><div class="wrap" style="max-width:460px"><h2>Client portal</h2><div class="card">' + bg.targets.card.html + '<p class="note">Client authentication is enabled for this site. Supabase Auth wiring lands in Phase 3, scoped to <code>site_id</code>.</p></div></div></section>' });
   }
 
   // DERIVED, not padded. 41 chars is not a search snippet. The count comes from
