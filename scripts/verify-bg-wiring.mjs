@@ -94,6 +94,15 @@ try {
   t('the nav layer is INSIDE the nav', nav.includes('bg-layer bg-nav'));
   t('the mobile bar is inside the SAME nav', nav.includes('nav-links'));
   t('the nav keeps its accessible name', /<nav class="nav" aria-label="Primary">/.test(b.home));
+  // THE ANCESTRY, measured. The only position:fixed element is the mobile bar;
+  // its ancestors are body, .nav, .wrap, .nav-in. .card:hover carries a transform,
+  // which is harmless ONLY if no card contains the bar. Prove it on the document.
+  const bodyAt = b.home.indexOf('<body>');
+  const navAt = b.home.indexOf('<nav class="nav"');
+  t('the body and the nav were both located', bodyAt >= 0 && navAt > bodyAt);
+  t('no CARD ancestor sits between body and the nav',
+    !b.home.slice(bodyAt, navAt).includes('class="card"'));
+  t('the fixed bar is inside that nav', (b.home.match(/<nav class="nav"[\s\S]*?<\/nav>/) || [''])[0].includes('nav-links'));
   const foot = (b.home.match(/<footer>[\s\S]*?<\/footer>/) || [''])[0];
   t('the footer layer is INSIDE the footer', foot.includes('bg-layer bg-footer'));
   t('the body layer follows the body open', /<body>\s*<div class="bg-layer bg-body"/.test(b.home));

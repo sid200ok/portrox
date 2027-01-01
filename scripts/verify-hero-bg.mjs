@@ -69,6 +69,40 @@ try {
   t('the scrim exists and uses the bg token', c.css.includes('.hero-bg::after') && /hero-bg::after\{[^}]*var\(--bg\)/.test(c.css));
   t('the content sits above the layers', c.css.includes('.hero>.wrap{position:relative;z-index:2}'));
 
+  console.log('\n-- the hero shares the CAP, the FLOOR and the MATHS --');
+  const BG = await import('../packages/core/bg-layers.mjs');
+  const heroSrc = readFileSync(join(process.cwd(), 'packages/core/hero-bg.mjs'), 'utf8');
+  const hBgOf = h => (h.match(/<div class="hero-bg"[^>]*>[\s\S]*?<\/div>/) || [''])[0];
+  t('the hero imports the shared helpers', heroSrc.includes("from './bg-layers.mjs'"));
+  // COMMENT-STRIPPED, as verify-tool-pins already established. The doc block names
+  // `|| 8` precisely to explain the defect it removed; scanning prose failed a
+  // working file. The positive control below proves the strip did something.
+  const heroCode = heroSrc.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+  t('the hero CODE carries no copy of the formula', !heroCode.includes('Math.min(4, hold / 3)'));
+  t('the hero CODE never swallows an explicit zero with ||', !/\|\|\s*8/.test(heroCode));
+  t('the doc block still names || 8, so the strip is not vacuous', /\|\| 8/.test(heroSrc));
+
+  const hNames = [];
+  for (let i = 0; i < BG.MAX_LAYERS + 2; i++) {
+    const nm = 'hcap-' + i + '.png';
+    writeFileSync(join(dst, 'assets', nm),
+      Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(56)]));
+    hNames.push(nm);
+  }
+  await set({ hero_images: hNames });
+  const hCap = (await render('cap')).h;
+  const capN = (hBgOf(hCap).match(/<img/g) || []).length;
+  t('more distinct files exist than the cap allows', hNames.length > BG.MAX_LAYERS, String(hNames.length));
+  t('the hero cap is EXACTLY MAX_LAYERS', capN === BG.MAX_LAYERS, String(capN));
+
+  await set({ hero_images: [imgs[0], imgs[1]], hero_seconds: 0 });
+  const hZero = (await render('zero')).h;
+  t('hero_seconds 0 lands on the FLOOR 3, not the default 8',
+    hZero.includes('--hero-total:6s'), (hZero.match(/--hero-total:[\d.]+s/) || [''])[0]);
+  const c2 = BG.cycle(2);
+  t('the emitted keyframe uses the SHARED numbers',
+    hZero.includes(c2.fade.toFixed(2) + '%') && hZero.includes(c2.hold.toFixed(2) + '%'));
+
   console.log('\n-- hostile and stale pointers --');
   set({ hero_images: ['../../secret.png', 'zz-missing.png', imgs[0], imgs[0]] });
   const d = await render('guard');

@@ -126,6 +126,26 @@ try {
     /\.bg-layer\.bg-body\{position:fixed/.test(allSeven.css));
   t('NO rule can re-parent a fixed descendant', !REPARENT.test(allSeven.css),
     (REPARENT.exec(allSeven.css) || [''])[0]);
+  // SCOPE. The only position:fixed element on the published site is the mobile
+  // bar, and its ancestors are .nav, .nav-in, .wrap and body - NOT .card.
+  // .card:hover DOES carry a transform in the shipped stylesheet; it is harmless
+  // because no card contains the fixed bar. Assert the ANCESTORS, and prove the
+  // card transform is real so this is a measured exclusion, not an oversight.
+  // The ancestry itself is measured on the DOM in verify-bg-wiring, not assumed
+  // here. This gate only proves the excluded transform is a real one.
+  const ancSels = ['body', '.wrap', '.nav-in', '.nav'];
+  const ancRules = ancSels.map(sel => {
+    const re = new RegExp('(?:^|\\n)\\s*' + sel.replace(/\./g, '\\.') + '\\{([^}]*)\\}');
+    const m = re.exec(SHIPPED);
+    return { sel, body: m ? m[1] : null };
+  });
+  t('every fixed-bar ancestor rule was found', ancRules.every(r => r.body !== null),
+    ancRules.filter(r => r.body === null).map(r => r.sel).join(', '));
+  t('no fixed-bar ANCESTOR can re-parent it',
+    ancRules.every(r => !REPARENT.test('{' + (r.body || '') + '}')),
+    ancRules.filter(r => REPARENT.test('{' + (r.body || '') + '}')).map(r => r.sel).join(', '));
+  t('the card hover transform is real, so the exclusion is not vacuous',
+    /\.card:hover\{[^}]*transform:/.test(SHIPPED));
 
   console.log('\n-- clamps are enforced, not trusted --');
   const wild = bgFor(site, { backgrounds: { card: { images: ['one.png','two.png'], seconds: 9999, scrim: 5 } } }, B, 'card');

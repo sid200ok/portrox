@@ -54,6 +54,11 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 /** FINITE check, not `||`. An explicit 0 must reach the CLAMP and land on the
  *  documented floor - `Number(0) || default` silently substituted the default. */
 const num = (v, d) => { const x = Number(v); return Number.isFinite(x) ? x : d; };
+/** SHARED with hero-bg. One cap, one floor, one crossfade formula. The hero had
+ *  its own `Number(x) || 8`, which swallowed an explicit 0, and NO cap at all -
+ *  the same property implemented twice, already divergent. */
+export const clampNum = (v, d, lo, hi) => clamp(num(v, d), lo, hi);
+export function cycle(n) { const hold = 100 / n; return { hold, fade: Math.min(4, hold / 3) }; }
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 
 /** The names that survive the allowlist, the dedupe, the cap and the stat. */
@@ -100,8 +105,7 @@ export function bgFor(siteDir, theme, base, key) {
 
   if (n === 1) return { html, css: css + C + ' img{opacity:1;animation:none}', count: 1 };
 
-  const hold = 100 / n;
-  const fade = Math.min(4, hold / 3);
+  const { hold, fade } = cycle(n);
   const kf = 'bgfade-' + key;
   css += C + '{--bg-total:' + (secs * n) + 's}'
     + C + ' img{animation:' + kf + ' var(--bg-total) infinite}'
