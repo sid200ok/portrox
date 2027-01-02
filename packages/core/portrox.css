@@ -189,8 +189,6 @@ footer{border-top:1px solid var(--line);padding:30px 0;color:var(--dim);font-siz
 .postwin,.postwin .poststage,.postslide{width:100%;max-width:100%;box-sizing:border-box}
 .postslide h3,.postslide p{max-width:100%;overflow-wrap:anywhere;word-break:break-word}
 
-/* The timeline cards carry an inline style with no text-align, so this applies. */
-#posts .card p{text-align:justify;text-justify:inter-word;hyphens:auto}
 
 /* A FEED, not a grid. One column, newest first: author header, words, then media.
    The home page keeps only the rotating window; the full timeline lives here.

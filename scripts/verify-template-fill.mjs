@@ -60,7 +60,15 @@ try {
     t(tpl + ': every var() names a defined token', missing.length === 0, missing.join(', '));
     t(tpl + ': window caption justified', css.includes('pre-wrap;text-align:justify'));
     t(tpl + ': prose justified', (has(css,'.prose p','text-align:justify') && has(css,'.prose li','text-align:justify')));
-    t(tpl + ': timeline caption justified', has(css,'#posts .card p','text-align:justify'));
+    // THE REAL SUBJECT. This asserted `#posts .card p`, which matches NOTHING -
+    // id="posts" exists in no page. A vacuous assertion satisfied by dead CSS.
+    // The timeline caption is .tl-body p. Measure THAT, and prove the selector
+    // is LIVE so this cannot go vacuous again.
+    // The SHARED helper, not a fifth hand-rolled matcher. css-rule.mjs exists
+    // because four copies drifted; I added one in a file that already imports it.
+    t(tpl + ': timeline caption justified', has(css, '.tl-body p', 'text-align:justify'));
+    t(tpl + ': the timeline caption selector is LIVE', readFileSync('packages/core/render.mjs', 'utf8').includes('class="tl-body"'));
+    t(tpl + ': the dead #posts selector is gone', !css.includes('#posts'));
     t(tpl + ': nothing is cropped', !css.includes('line-clamp'));
     t(tpl + ': the window does not clip', !/\.postwin\{[^}]*overflow:hidden/.test(css));
     t(tpl + ': hero columns can shrink', has(css,'.hero-split>*','min-width:0'));

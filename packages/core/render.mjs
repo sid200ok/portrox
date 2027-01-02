@@ -73,6 +73,14 @@ export async function renderSite(siteDir, outDir) {
   const name = profile.full_name || cfg.owner || cfg.id;
   const year = new Date().getFullYear();
   const nav = cfg.nav || {};
+  // STAT-GUARDED, like the logo. A dangling avatar pointer emitted a broken
+  // <img> in the profile AND in every feed card; the logo was fixed and these
+  // two were not. Allowlisted, stat'd, one helper for both call sites.
+  const mediaUrl = (n) => {
+    const v = String(n || '');
+    if (!v || !/^[A-Za-z0-9._-]+$/.test(v)) return '';
+    try { return existsSync(join(siteDir, 'assets', v)) ? B + 'assets/media/' + v : ''; } catch { return ''; }
+  };
   // One layout, many palettes. A template is a validated token set, not a fork
   // of the renderer. Explicit theme overrides still win, so an existing site is
   // unaffected. Dynamic import mirrors the checkout import below.
@@ -224,7 +232,7 @@ export async function renderSite(siteDir, outDir) {
   // A TIMLINE, not a grid. One column, newest first, each post a card with an
   // author header, the words, then the media - the shape a reader expects from a
   // feed. Lives on posts.html; the home page keeps only the rotating window.
-  const tlAvatar = profile.avatar ? B + 'assets/media/' + profile.avatar : '';
+  const tlAvatar = mediaUrl(profile.avatar);
   const timeline = posts.map(po => {
     const head = '<header class="tl-head">'
       + (tlAvatar ? '<img class="tl-av" src="' + esc(tlAvatar) + '" alt="' + esc(name) + '">' : '<span class="tl-av tl-av-i" aria-hidden="true"></span>')
@@ -302,7 +310,7 @@ export async function renderSite(siteDir, outDir) {
       + '<button class="btn btn-p" type="submit" style="width:100%">' + svg('mail') + ' Send message</button>'
       + '<p class="status" data-status role="status" aria-live="polite"></p></form></div></div></section>' });
 
-  const avatar = profile.avatar ? B + 'assets/media/' + profile.avatar : '';
+  const avatar = mediaUrl(profile.avatar);
   pages['about.html'] = layout({ title:'About — ' + name, desc: aboutDesc(), active:'about',
     body:'<section><div class="wrap"><div class="profile">'
       + (avatar ? '<img class="avatar" src="' + esc(avatar) + '" alt="' + esc(name) + '" width="132" height="132">' : '<div class="avatar"></div>')

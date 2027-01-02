@@ -143,7 +143,13 @@ if (wrap) {
     t4('prose spans the container', has(c,'.prose','min-width:0;max-width:100%'));
     t4('prose text reaches the right edge', (has(c,'.prose p','text-align:justify') && has(c,'.prose li','text-align:justify')));
     t4('the window caption reaches the right edge', c.includes('pre-wrap;text-align:justify'));
-    t4('the timeline caption reaches the right edge', has(c,'#posts .card p','text-align:justify'));
+    // THE REAL SUBJECT, via the SHARED helper. '#posts .card p' matches NOTHING -
+    // id=posts exists in no page. verify-template-fill carried the SAME dead
+    // assertion and I fixed only that copy: the exact drift scripts/lib/css-rule
+    // exists to prevent, repeated by me. One subject, one implementation.
+    t4('the timeline caption reaches the right edge', has(c,'.tl-body p','text-align:justify'));
+    t4('the timeline caption selector is LIVE', readFileSync('packages/core/render.mjs','utf8').includes('class="tl-body"'));
+    t4('the dead #posts selector is gone from the stylesheet', !c.includes('#posts'));
     t4('hyphens soften the justify gaps', c.includes('hyphens:auto'));
   }
 // A 224-character skill rendered as a chip is a paragraph in a pill. Long
