@@ -13,10 +13,20 @@
  * PHOTOS REFERENCE LOCAL MEDIA ONLY. A remote <img src> would break the zero-CDN
  * invariant the renderer is gated on. Fetching a remote photo into local media is
  * a separate piece needing an SSRF guard; it is not pretended here.
+ *
+ * posted_at IS A FULL INSTANT, set server-side. It used to be truncated to a date
+ * at write time, discarding the clock. Two shapes are accepted so legacy data and
+ * the gates that seed date-only values keep working.
+ *
+ * REMOVAL IS LENIENT. Validating stamps on the removal path reintroduced the very
+ * lockout the media check was relaxed to prevent: one malformed sibling made every
+ * removal throw. Removal preserves an unparseable survivor stamp as-is; a NEW
+ * write still refuses it. Removal can never make the state worse.
  */
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import * as CS from '../cli/content-store.mjs';
+import { isStamp, stampNow, MAX_STAMP } from './post-time.mjs';
 
 const FILE = 'data/posts.json';
 const ID = /^[a-z0-9][a-z0-9-]{2,40}$/;
@@ -62,7 +72,14 @@ export function validatePost(o, repo, siteId, opts = {}) {
   if (kind !== 'photo' && kind !== 'video') throw new PostError('kind must be photo or video');
   const title = clean(o.title, 120);
   if (title.length < 2) throw new PostError('title is required, 2-120 chars');
-  const out = { id: o.id, kind, title, caption: clean(o.caption, 300), alt: clean(o.alt, 200), posted_at: String(o.posted_at || '') };
+  // BOUNDED AND CALENDAR-CHECKED. Every other field is cleaned or regex-checked;
+  // this one accepted any string of any length. On the lenient (removal) path an
+  // unparseable survivor is PRESERVED, so removal is never locked out.
+  const rawStamp = String(o.posted_at == null ? '' : o.posted_at);
+  if (!isStamp(rawStamp) && opts.lenient !== true) {
+    throw new PostError('posted_at must be an ISO instant or YYYY-MM-DD, at most ' + MAX_STAMP + ' chars');
+  }
+  const out = { id: o.id, kind, title, caption: clean(o.caption, 300), alt: clean(o.alt, 200), posted_at: rawStamp };
   if (kind === 'video') {
     const p = parseVideoUrl(o.url || ('https://' + (o.provider === 'vimeo' ? 'vimeo.com/' : 'youtu.be/') + (o.videoId || '')));
     out.provider = p.provider; out.videoId = p.videoId;
@@ -71,13 +88,10 @@ export function validatePost(o, repo, siteId, opts = {}) {
     if (!/^assets\/media\/[A-Za-z0-9._-]+$/.test(src)) throw new PostError('a photo must reference assets/media/<name> - a remote image would break zero-CDN');
     // src is the PUBLISHED path (assets/media/<name>). The SOURCE layout is
     // assets/<name>: render copies sites/<id>/assets/ into dist/assets/media/.
-    // Checking the published path against the source tree could never find the
-    // file, and moving the file to satisfy it doubled the prefix and 404'd.
     const name = src.split('/').pop();
     // Existence is checked for ADDS and EDITS. REMOVAL relaxes it: deleting a
     // media file used to make the whole list unwritable, so the owner could not
-    // remove ANY post - not even an unrelated one - and could not build. The only
-    // escape was hand-editing JSON. Removal can never make the state worse.
+    // remove ANY post - not even an unrelated one - and could not build.
     if (opts.checkMedia !== false && repo && siteId && !existsSync(join(repo, 'sites', String(siteId), 'assets', name))) throw new PostError('no such media file: ' + name + ' (expected at sites/' + siteId + '/assets/)');
     out.src = src;
   }
@@ -109,12 +123,11 @@ export function addPost(repo, siteId, o) {
   // GUARD BEFORE ANY WRITE. The file used to be CREATED before validation, so a
   // REFUSED post left data/posts.json behind: the artifact digest moved, acceptance
   // expired, and the editable-file count grew - all for a rejected action.
-  // Validate, then check the duplicate, and only then create the file.
   const v = validatePost(o, repo, siteId);
   const arr = loadPosts(repo, siteId);
   if (arr.some(x => x.id === v.id)) throw new PostError('a post with that id already exists: ' + v.id, 409);
   if (!existsSync(join(repo, 'sites', String(siteId), FILE))) CS.createContent(repo, siteId, FILE);
-  v.posted_at = new Date().toISOString().slice(0, 10);
+  v.posted_at = stampNow();
   return savePosts(repo, siteId, [v, ...arr]);
 }
 
@@ -122,5 +135,5 @@ export function removePost(repo, siteId, id, confirm) {
   if (confirm !== id) throw new PostError('confirmation must equal the post id', 403);
   const arr = loadPosts(repo, siteId);
   if (!arr.some(x => x.id === id)) throw new PostError('no such post: ' + id, 404);
-  return savePosts(repo, siteId, arr.filter(x => x.id !== id), { checkMedia: false });
+  return savePosts(repo, siteId, arr.filter(x => x.id !== id), { checkMedia: false, lenient: true });
 }

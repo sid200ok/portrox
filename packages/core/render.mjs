@@ -4,6 +4,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { heroLayers } from './hero-bg.mjs';
 import { bgAll } from './bg-layers.mjs';
+import { stamp } from './post-time.mjs';
 const CORE = dirname(fileURLToPath(import.meta.url));
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -233,11 +234,17 @@ export async function renderSite(siteDir, outDir) {
   // author header, the words, then the media - the shape a reader expects from a
   // feed. Lives on posts.html; the home page keeps only the rotating window.
   const tlAvatar = mediaUrl(profile.avatar);
+  const postTz = String((avail && avail.timezone) || 'UTC');
   const timeline = posts.map(po => {
     const head = '<header class="tl-head">'
       + (tlAvatar ? '<img class="tl-av" src="' + esc(tlAvatar) + '" alt="' + esc(name) + '">' : '<span class="tl-av tl-av-i" aria-hidden="true"></span>')
       + '<div class="tl-who"><b>' + esc(name) + '</b>'
-      + (po.posted_at ? '<time>' + esc(po.posted_at) + '</time>' : '') + '</div></header>';
+      + (function () {
+          // datetime is REQUIRED once the label is not itself a machine time.
+          // A legacy date-only value renders date-only: no fabricated clock.
+          const st = stamp(po.posted_at, postTz);
+          return st ? '<time datetime="' + esc(st.datetime) + '">' + esc(st.label) + '</time>' : '';
+        })() + '</div></header>';
     const words = '<div class="tl-body"><h2 class="tl-title">' + esc(po.title) + '</h2>'
       + (po.caption ? '<p>' + esc(po.caption) + '</p>' : '') + '</div>';
     let media;

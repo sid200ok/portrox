@@ -132,4 +132,4 @@ Every box ticked or explicitly carried forward -> launch-ready. Record both:
     git rev-parse --short HEAD && date -u +%Y-%m-%d
 
 Previous sign-off: SUPERSEDED (Siddhant Kumar, commit 77553fe, 2026-11-25)
-Current sign-off:  Siddhant Kumar  commit bac580a  artifact 7f06d75f6a74492a  date 2027-01-02
+Current sign-off:  Siddhant Kumar  commit edd545b  artifact eb1af74d762eeaae  date 2027-01-02
